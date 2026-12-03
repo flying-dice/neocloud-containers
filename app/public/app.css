@@ -1,0 +1,19 @@
+.recipe-popup [hidden],
+.recipes-section [hidden] {
+  display: none;
+}
+
+/* Dockerfile is source text. Use the framework input with the system monospace face. */
+.recipe-popup #dockerfile {
+  min-height: 11rem;
+  font-family: ui-monospace, monospace;
+}
+
+.recipe-popup [role="alert"]:empty {
+  display: none;
+}
+
+.recipes-section .item-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

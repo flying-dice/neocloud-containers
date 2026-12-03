@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Containers</title>
+  <link rel="stylesheet" href="./vendor/framework7-bundle.min.css">
+  <link rel="stylesheet" href="./app.css">
+  <script src="./vendor/framework7-bundle.min.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div id="app">
+    <div class="view view-main view-init">
+      <div class="page" data-name="containers">
+        <div class="navbar">
+          <div class="navbar-bg"></div>
+          <div class="navbar-inner"><div class="title">Containers</div></div>
+        </div>
+        <main class="page-content">
+          <section class="card card-outline" aria-labelledby="docker-title">
+            <h1 id="docker-title" class="card-header">Docker availability</h1>
+            <div class="card-content card-content-padding" id="docker-status" role="status">Checking Docker availability…</div>
+          </section>
+          <section aria-labelledby="recipes-title" class="recipes-section">
+            <h2 id="recipes-title" class="block-title block-title-medium">Image Recipes</h2>
+            <div class="block block-strong block-outline-ios">
+              <div class="display-flex justify-content-flex-end">
+                <button class="button button-fill button-large" type="button" id="create-recipe">Add Recipe</button>
+              </div>
+              <p id="recipe-status" role="status" aria-live="polite">Loading recipes…</p>
+              <button class="button button-outline button-large" type="button" id="reload-recipes" hidden>Retry</button>
+            </div>
+            <div class="list inset"><ul id="recipe-list"></ul></div>
+          </section>
+        </main>
+      </div>
+    </div>
+    <div class="popup recipe-popup" aria-labelledby="editor-title" role="dialog" aria-modal="true">
+      <div class="view">
+        <div class="page">
+          <div class="navbar">
+            <div class="navbar-bg"></div>
+            <div class="navbar-inner">
+              <div class="title" id="editor-title">Add Recipe</div>
+              <div class="right"><button class="link button" id="close-editor" type="button">Cancel</button></div>
+            </div>
+          </div>
+          <div class="page-content">
+            <form id="recipe-form" novalidate>
+              <div class="list list-strong-ios list-outline-ios list-dividers-ios inset">
+                <ul>
+                  <li class="item-content item-input">
+                    <div class="item-inner">
+                      <label class="item-title item-label" for="image-name">Image Name</label>
+                      <div class="item-input-wrap">
+                        <input type="text" id="image-name" name="name" required autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="name-error" placeholder="workspace/app:latest">
+                        <p class="text-color-red" id="name-error" role="alert"></p>
+                      </div>
+                    </div>
+                  </li>
+                  <li class="item-content item-input">
+                    <div class="item-inner">
+                      <label class="item-title item-label" for="dockerfile">Dockerfile</label>
+                      <div class="item-input-wrap">
+                        <textarea id="dockerfile" name="dockerfile" required autocapitalize="none" spellcheck="false" rows="8" aria-describedby="dockerfile-error"></textarea>
+                        <p class="text-color-red" id="dockerfile-error" role="alert"></p>
+                      </div>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+              <div class="block">
+                <button class="button button-fill button-large" id="save-recipe" type="submit" disabled>Save Recipe</button>
+                <p id="editor-error" role="alert" class="text-color-red"></p>
+                <button type="button" class="button button-large color-red" id="delete-recipe" hidden>Remove Recipe</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

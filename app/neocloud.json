@@ -1,8 +1,11 @@
 {
-  "app": "starter",
-  "name": "NeoCloud starter",
-  "version": "0.0.0-dev",
-  "description": "A minimal NeoCloud HTTP application.",
+  "app": "containers",
+  "name": "Containers",
+  "description": "Browse Docker containers, inspect logs and manage image recipes.",
+  "version": "0.1.0-dev",
   "entry": "main.luau",
-  "apis": ["neocloud:http"]
+  "apis": [
+    "neocloud:http",
+    "neocloud:sql"
+  ]
 }
