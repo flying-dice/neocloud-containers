@@ -28,7 +28,7 @@ textarea { font: .95rem ui-monospace, monospace; resize: vertical; }
 .primary { background: var(--tint); color: var(--accent); font-weight: 650; }
 .plain { background: transparent; color: var(--accent); }
 .error, .danger { color: var(--danger); }
-.error:empty, #unlock-status:empty { display: none; }
+.error:empty { display: none; }
 .muted, #scope, #docker-status, #recipe-status { color: var(--muted); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 ui-window { display: block; width: 100%; }
@@ -56,7 +56,6 @@ ui-image-view { flex: none; width: 19px; height: 19px; vertical-align: middle; }
 .search input { border: 0; padding-left: 8px; }
 .group { border-radius: 14px; background: var(--paper); padding: 13px; overflow-wrap: anywhere; }
 .group h2 { font-size: 1.08rem; }
-#unlock-form { display: grid; justify-items: start; gap: 9px; }
 #docker-status, #recipe-status { font-size: .88rem; overflow-wrap: anywhere; }
 .rows { padding: 0; }
 .rows:empty { display: none; }

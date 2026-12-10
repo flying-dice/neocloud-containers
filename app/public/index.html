@@ -37,19 +37,9 @@
           <div class="toolbar">
             <span id="wide-section-label" class="breadcrumb"><ui-image-view image="sidebar" aria-hidden="true"></ui-image-view> <span>All Containers</span></span>
             <button type="button" id="sidebar-toggle" class="plain" aria-controls="sidebar" aria-expanded="false" data-testid="sidebar-toggle"><ui-image-view image="sidebar" aria-hidden="true"></ui-image-view> <span id="section-label">All Containers</span><span class="visually-hidden"> · Open sidebar</span></button>
-            <button type="button" id="lock-docker" class="plain" data-testid="lock-docker" hidden>Lock Docker</button>
           </div>
           <div id="docker-panel">
-            <form id="unlock-form" class="group" aria-labelledby="unlock-title" data-testid="unlock-form">
-              <h2 id="unlock-title">Docker is locked</h2>
-              <p>Enter the Docker access code from your NeoCloud operator.</p>
-              <label for="access-code">Docker access code</label>
-              <input id="access-code" data-testid="access-code" type="password" autocomplete="off" required>
-              <button type="submit" id="unlock-button" class="primary" data-testid="unlock-docker">Unlock Docker</button>
-              <p id="unlock-status" class="muted" role="status" data-testid="unlock-status"></p>
-              <p id="unlock-error" class="error" role="alert" data-testid="unlock-error"></p>
-            </form>
-            <div id="scoped-inventory" hidden>
+            <div id="scoped-inventory">
               <label class="search"><ui-image-view image="magnifying-glass" aria-hidden="true"></ui-image-view><input id="search" data-testid="container-search" type="search" placeholder="Find a container" aria-label="Find a container"></label>
               <div class="toolbar"><p id="docker-status" role="status" data-testid="docker-status"></p><button type="button" id="refresh" class="plain" data-testid="refresh-docker">Refresh</button></div>
               <ul id="container-list" class="group rows" data-testid="container-list"></ul>

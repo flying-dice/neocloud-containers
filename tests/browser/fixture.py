@@ -28,7 +28,7 @@ def serve(public_dir, api):
             if path.startswith(f"{MOUNT}/api/"):
                 size = int(self.headers.get("Content-Length", "0"))
                 data = json.loads(self.rfile.read(size)) if size else None
-                status, result = api.reply(self.command, path.removeprefix(MOUNT), data, self.headers.get("Authorization"))
+                status, result = api.reply(self.command, path.removeprefix(MOUNT), data, self.headers)
                 body = json.dumps(result).encode("utf-8") if result is not None else b""
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
@@ -86,18 +86,27 @@ class ContainersAPI:
         self.docker_reply.set()
         self.offline = False
         self.empty = False
-        self.code_revoked = False
         self.refuse_next_recipe = False
 
-    def reply(self, method, path, data, authorization):
+    def reply(self, method, path, data, headers):
+        authorization = headers.get("Authorization")
         accepted = authorization == f"Bearer {CODE}"
         self.requests.append((method, path, accepted, authorization is not None))
+        if method == "GET" and path == "/api/health":
+            return 200, {"status": "ok"}
+        workspace = path.startswith("/api/workspace/")
+        if workspace:
+            if authorization:
+                self.unexpected.append(("Docker credential on a workspace request", path))
+            path = path.replace("/api/workspace/", "/api/", 1)
         if path == "/api/recipes" or path.startswith("/api/recipes/"):
             if authorization is not None:
                 self.unexpected.append(("Docker credential on a recipe request", path))
+            if method != "GET" and headers.get("X-Workspace-Request") != "1":
+                return 403, {"error": "Open Containers from the configured workspace origin."}
             return self.recipe_reply(method, path, data)
         if method == "GET" and path in ("/api/docker", "/api/containers", f"/api/containers/{CONTAINER_ID}"):
-            if not accepted or self.code_revoked:
+            if not workspace and not accepted:
                 return 401, {"error": "Enter the application access code.", "code": "unauthorized"}
             if not self.docker_reply.wait(timeout=10):
                 self.unexpected.append(("Fixture response gate timed out", path))

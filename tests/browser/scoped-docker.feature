@@ -2,17 +2,15 @@
 # Scope: requirements/designs/003-neocloud-migration.md
 Feature: Browse and inspect the containers assigned to this deployment
   As a Containers operator
-  I want to use my application access code to see scoped metadata
+  I want to open the workspace and see scoped metadata
   So that I can check a container without giving the browser Docker credentials
 
-  Scenario: Unlock and lock scoped Docker inventory
+  Scenario: Open scoped Docker inventory directly
     Given the packaged Containers app is mounted at /apps/containers without a trailing slash
-    When I enter a wrong code and then the correct code
-    Then I see the refusal first and only the scoped inventory after successful authentication
+    When I open or reload it
+    Then the scoped inventory appears without an access code or a Lock Docker action
     When I inspect a container
     Then I see its read-only metadata and unavailable actions have an explanation
-    When I lock the inventory or reload the page
-    Then the protected metadata and the submitted code are cleared
 
   Scenario: Navigate between containers and details
     Given a wide or compact touch-enabled browser
@@ -21,8 +19,14 @@ Feature: Browse and inspect the containers assigned to this deployment
     And the viewport does not scroll horizontally
 
   Scenario: Recover from a Docker refusal
-    Given my application access code is valid and Docker is unreachable
-    When I unlock Docker
+    Given Docker is unreachable
+    When I open Containers
     Then loading and provider refusal are distinct from an empty inventory
     When I retry after Docker recovers
     Then the scoped list is shown
+
+  Scenario: Keep the boundaries around Docker and recipes
+    Given the Containers workspace is open
+    Then recipe mutations require the workspace request header
+    And requests to change Docker state are refused
+    And the compatibility Docker API still requires its configured bearer
