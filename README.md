@@ -1,8 +1,8 @@
 # NeoCloud Containers
 
-Containers shows the Docker containers in an operator-approved label scope and displays the details returned by the scoped provider. Use **Refresh** to check the current state and **Lock Docker** to clear the browser's access code and Docker results. The iPad layout keeps navigation, inventory and inspector in view. Narrow screens have a sidebar button and a back button from the inspector.
+Containers shows the Docker containers in an operator-approved label scope and displays the details returned by the scoped provider. Use **Refresh** to check the current state. The iPad layout keeps navigation, inventory and inspector in view. Narrow screens have a sidebar button and a back button from the inspector.
 
-Use **Recipes** to create, edit and remove an image name and Dockerfile from the app’s own Postgres schema. Recipe names are unique across equivalent Docker tags. Removing a recipe keeps any images built from it. Recipes are available independently of Docker. The qualified Docker provider supports inventory and redacted inspection. Logs, lifecycle controls, Compose grouping, image builds, and image, volume and network inventory are unavailable.
+Use **Recipes** to create, edit and remove an image name and Dockerfile from the app’s own Postgres schema. Recipe names are unique across equivalent Docker tags. Removing a recipe keeps any images built from it. Recipes are available independently of Docker. Recipe writes require the `X-Workspace-Request: 1` header used by the browser workspace. The qualified Docker provider supports inventory and redacted inspection. Logs, lifecycle controls, Compose grouping, image builds, and image, volume and network inventory are unavailable.
 
 [Requirements vault](requirements/index.md) · [Design and qualified scope](requirements/designs/003-neocloud-migration.md)
 
@@ -14,6 +14,7 @@ npm run build
 npm run check
 python3 -I scripts/check_links.py requirements
 python3 -m unittest discover -s tests
+python3 tests/check_route_access.py
 python3 scripts/package_release.py v0.1.0-dev dist
 ```
 
@@ -27,4 +28,4 @@ python3 scripts/package_sealed.py v0.1.0-dev dist \
   --hyper /path/to/neoc-hyper-0.1.0-x86_64-unknown-linux-gnu.tar.gz
 ```
 
-The node operator retains the SQL and launcher grants, allows the sealed app's `hyper` module, and configures `CONTAINERS_PROVIDER_URL` with the fixed loopback provider origin, `CONTAINERS_PROVIDER_TOKEN` with its credential, and `CONTAINERS_ACCESS_SHA256` with the SHA-256 digest of the separate 64-character hexadecimal access code given to authorized users. The Docker provider enforces the label scope and verifies membership on inspection.
+The node operator retains the SQL and launcher grants, allows the sealed app's `hyper` module, and configures `CONTAINERS_PROVIDER_URL` with the fixed loopback provider origin, `CONTAINERS_PROVIDER_TOKEN` with its credential, and `CONTAINERS_ACCESS_SHA256` with the SHA-256 digest of the separate 64-character hexadecimal bearer given to authorized API clients. The Docker provider enforces the label scope and verifies membership on inspection.

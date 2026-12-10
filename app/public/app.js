@@ -2,7 +2,6 @@ import './uikit.js';
 
 const get = (id) => document.getElementById(id);
 const workspace = get('workspace');
-const access = get('access-code');
 const inventory = get('container-list');
 const inspect = get('container-detail');
 const editor = get('editor');
@@ -12,7 +11,7 @@ const imageName = get('image-name');
 const dockerfile = get('dockerfile');
 const wide = matchMedia('(min-width: 900px)');
 const compact = matchMedia('(max-width: 699px)');
-const docker = { token: '', controller: new AbortController(), rows: [], selected: null, view: 'details', refreshing: false };
+const docker = { controller: new AbortController(), rows: [], selected: null, view: 'details', refreshing: false };
 let editing = null;
 let recipeBusy = false;
 let recipeOrigin = null;
@@ -40,7 +39,11 @@ async function request(path, options = {}) {
     cache: 'no-store',
     redirect: 'error',
     ...options,
-    headers: { accept: 'application/json', ...options.headers },
+    headers: {
+      accept: 'application/json',
+      ...(options.method ? { 'X-Workspace-Request': '1' } : {}),
+      ...options.headers,
+    },
   });
   if (response.status === 204) return undefined;
   const result = await response.json().catch(() => null);
@@ -52,11 +55,7 @@ async function request(path, options = {}) {
 }
 
 function dockerRequest(path, controller) {
-  return request(path, { headers: { authorization: 'Bearer ' + docker.token }, signal: controller.signal });
-}
-
-function lostAccess(error) {
-  return error.status === 401 || (error.status === 403 && error.code !== 'native-http-not-granted') || error.code === 'access-not-configured';
+  return request(`api/workspace/${path}`, { signal: controller.signal });
 }
 
 const sectionNames = { containers: 'All Containers', images: 'Images', volumes: 'Volumes', networks: 'Networks', recipes: 'Recipes' };
@@ -83,7 +82,6 @@ function showSection(section) {
     if (button.dataset.section === section) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
-  get('lock-docker').hidden = !docker.token;
   get('docker-panel').hidden = section !== 'containers';
   get('recipe-panel').hidden = section !== 'recipes';
   get('create-recipe').hidden = section !== 'recipes';
@@ -161,94 +159,45 @@ function renderInventory() {
     : query ? 'No containers match “' + get('search').value.trim() + '”.' : 'No containers in this Docker scope.';
 }
 
-function lockDocker(message = '', focus = true) {
-  docker.controller.abort();
-  docker.controller = new AbortController();
-  docker.token = '';
-  docker.rows = [];
-  docker.refreshing = false;
-  get('refresh').disabled = false;
-  get('unlock-button').disabled = false;
-  inventory.replaceChildren();
-  clearInspector();
-  access.value = '';
-  get('search').value = '';
-  get('scope').textContent = 'Operator-managed connection';
-  get('nav-count').textContent = '';
-  get('docker-status').textContent = '';
-  get('unlock-status').textContent = '';
-  get('unlock-error').textContent = message;
-  get('unlock-form').hidden = false;
-  get('scoped-inventory').hidden = true;
-  get('lock-docker').hidden = true;
-  if (focus) {
-    if (workspace.dataset.section === 'containers') access.focus();
-    else (wide.matches ? get('inventory-title') : get('sidebar-toggle')).focus();
-  }
-}
-
-async function refreshDocker({ unlocking = false } = {}) {
-  if (docker.refreshing || !docker.token) return;
+async function refreshDocker() {
+  if (docker.refreshing) return;
   const controller = docker.controller;
   docker.refreshing = true;
   get('refresh').disabled = true;
-  get('unlock-button').disabled = true;
-  get('unlock-error').textContent = '';
   get('docker-status').textContent = 'Loading scoped containers…';
-  if (unlocking) get('unlock-status').textContent = get('docker-status').textContent;
   try {
-    const health = await dockerRequest('api/docker', controller);
-    const result = await dockerRequest('api/containers', controller);
+    const health = await dockerRequest('docker', controller);
+    const result = await dockerRequest('containers', controller);
     if (controller.signal.aborted) return;
     docker.rows = result.containers.filter(({ id }) => typeof id === 'string' && /^[a-f0-9]{12,64}$/.test(id))
       .sort((first, second) => sortName.compare(first.name, second.name));
     const scope = result.scope || health.scope;
     get('scope').textContent = scope?.value ? 'Scoped to ' + scope.value : 'Operator-managed connection';
-    get('unlock-form').hidden = true;
-    get('scoped-inventory').hidden = false;
-    get('lock-docker').hidden = false;
     renderInventory();
     const selected = docker.rows.find(({ id }) => id === docker.selected);
     if (selected) await openContainer(selected, { focus: false });
-    if (unlocking && workspace.dataset.section === 'containers') get('search').focus();
   } catch (error) {
     if (controller.signal.aborted) return;
-    if (lostAccess(error)) {
-      lockDocker(error.message);
-      return;
-    }
     docker.rows = [];
     inventory.replaceChildren();
     clearInspector();
+    get('scope').textContent = 'Operator-managed connection';
     get('nav-count').textContent = '';
-    get('unlock-form').hidden = true;
-    get('scoped-inventory').hidden = false;
-    get('lock-docker').hidden = false;
     get('docker-status').textContent = 'Docker unavailable. ' + error.message;
-    if (unlocking && workspace.dataset.section === 'containers') {
-      get('refresh').disabled = false;
-      get('refresh').focus();
-    }
   } finally {
     if (!controller.signal.aborted) {
-      get('unlock-status').textContent = '';
       docker.refreshing = false;
       get('refresh').disabled = false;
-      get('unlock-button').disabled = false;
     }
   }
 }
 
-get('unlock-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  const code = access.value.trim();
-  if (!code || docker.refreshing) return;
-  docker.token = code;
-  access.value = '';
-  refreshDocker({ unlocking: true });
+window.addEventListener('pagehide', () => {
+  docker.controller.abort();
+  docker.controller = new AbortController();
+  docker.refreshing = false;
 });
-get('lock-docker').addEventListener('click', () => lockDocker());
-window.addEventListener('pagehide', () => lockDocker('', false));
+window.addEventListener('pageshow', (event) => { if (event.persisted) refreshDocker(); });
 get('refresh').addEventListener('click', () => refreshDocker());
 get('search').addEventListener('input', () => {
   if (docker.rows.length || !get('docker-status').textContent.startsWith('Docker unavailable.')) renderInventory();
@@ -295,7 +244,7 @@ async function openContainer(container, { focus = true } = {}) {
     get('inspector-title').focus();
   }
   try {
-    const result = await dockerRequest('api/containers/' + container.id, controller);
+    const result = await dockerRequest('containers/' + container.id, controller);
     if (!current()) return;
     const summary = get('container-summary');
     summary.replaceChildren(icon('cube', 'glyph'), containerHeading(result.container), statePill(result.container.state));
@@ -304,13 +253,10 @@ async function openContainer(container, { focus = true } = {}) {
     inspect.hidden = false;
   } catch (error) {
     if (!current()) return;
-    if (lostAccess(error)) lockDocker(error.message);
-    else {
-      inspect.hidden = true;
-      get('container-summary').replaceChildren();
-      get('details').replaceChildren();
-      get('inspector-status').textContent = error.message;
-    }
+    inspect.hidden = true;
+    get('container-summary').replaceChildren();
+    get('details').replaceChildren();
+    get('inspector-status').textContent = error.message;
   }
 }
 
@@ -481,3 +427,4 @@ get('create-recipe').addEventListener('click', (event) => { if (!recipeBusy) ope
 get('close-editor').addEventListener('click', dismissEditor);
 get('reload-recipes').addEventListener('click', reloadRecipes);
 workspace.inert = false;
+refreshDocker();

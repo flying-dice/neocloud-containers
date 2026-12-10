@@ -14,7 +14,7 @@ The window uses Fleet UIKit, with the inventory and inspector side by side on iP
 
 Docker discovery and inspection use the alpha-qualified provider, with its fixed operator-configured endpoint and Docker label scope. The inventory displays name, image and state. Details display the provider's redacted data, including network mode, restart policy and counts for mounts and published ports. The provider omits Compose labels, raw ports, environment values and command details. Logs, image inventory, builds, networks, volumes and host changes remain unavailable. The app explains the limits and offers Refresh when the configured provider is unreachable.
 
-An operator-provided code unlocks Docker in the browser. Lock clears the code and Docker results. Recipes continue to use the app's own Postgres schema through NeoCloud SQL and respect existing app grants. Removing a recipe leaves Docker images intact.
+The workspace reads the same redacted Docker scope directly. Recipe changes require a header that cross-origin pages cannot send without CORS permission. The bearer-protected Docker API remains available to existing clients. Recipes continue to use the app's own Postgres schema through NeoCloud SQL and respect existing app grants. Removing a recipe leaves Docker images intact.
 
 ## Installed app
 

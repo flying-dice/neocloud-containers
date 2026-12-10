@@ -37,13 +37,11 @@ def activate(target, touch):
         target.press("Enter")
 
 
-def assert_private(page, *, locked):
+def assert_private(page):
     html = page.content()
     assert CODE not in html and WRONG_CODE not in html, "Access code leaked into HTML"
     assert page.evaluate("!localStorage.length && !sessionStorage.length"), "Unexpected browser storage"
     assert not page.context.cookies(), "Unexpected application cookies"
-    if locked:
-        assert NAME not in html and CONTAINER_ID not in html, "Locked Docker metadata remains in HTML"
 
 
 def assert_no_overflow(page):
@@ -68,14 +66,6 @@ def open_app(page, url):
     wait_for_app(page)
 
 
-def submit_code(page, code, touch=False):
-    access = page.get_by_test_id("access-code")
-    expect(access).to_have_accessible_name("Docker access code")
-    expect(access).to_have_attribute("type", "password")
-    access.fill(code)
-    activate(button(page, "Unlock Docker"), touch)
-
-
 def inspect(page, touch=False):
     activate(row(page), touch)
     expect(page.get_by_test_id("container-details")).to_contain_text(re.compile("Restart policy", re.I))
@@ -88,39 +78,19 @@ def inspect(page, touch=False):
 
 def inventory_access(page, url, api):
     open_app(page, url)
-    assert_private(page, locked=True)
-    expect(row(page)).to_have_count(0)
-    submit_code(page, WRONG_CODE)
-    expect(page.get_by_test_id("unlock-error")).to_have_text("Enter the application access code.")
-    expect(row(page)).to_have_count(0)
-    submit_code(page, CODE)
     expect(row(page)).to_be_visible()
+    expect(page.get_by_test_id("access-code")).to_have_count(0)
+    expect(button(page, "Lock Docker")).to_have_count(0)
     expect(row(page)).to_contain_text("Running", ignore_case=True)
     expect(row(page)).to_contain_text(IMAGE)
     expect(row(page)).to_have_accessible_name(re.compile(f"{NAME}.*{re.escape(IMAGE)}.*running", re.I))
     inspect(page)
-    assert ("GET", "/api/containers", True, True) in api.requests
-    assert ("GET", f"/api/containers/{CONTAINER_ID}", True, True) in api.requests
-    assert_private(page, locked=False)
-    activate(button(page, "Lock Docker"), False)
-    expect(page.get_by_label("Docker access code")).to_have_value("")
-    assert_private(page, locked=True)
-
-    submit_code(page, CODE)
-    expect(row(page)).to_be_visible()
-    before = len(api.requests)
+    assert ("GET", "/api/workspace/containers", False, False) in api.requests
+    assert ("GET", f"/api/workspace/containers/{CONTAINER_ID}", False, False) in api.requests
+    assert_private(page)
     page.reload()
-    wait_for_app(page)
-    expect(page.get_by_label("Docker access code")).to_be_visible()
-    assert_private(page, locked=True)
-    assert all(not sent for _, _, _, sent in api.requests[before:])
-    submit_code(page, CODE)
     expect(row(page)).to_be_visible()
-    api.code_revoked = True
-    activate(button(page, "Refresh"), False)
-    expect(page.get_by_test_id("access-code")).to_be_visible()
-    assert_private(page, locked=True)
-    assert all(method == "GET" for method, *_ in api.requests)
+    assert all(not sent for _, _, _, sent in api.requests)
 
 
 def docker_refusal(page, url, api):
@@ -128,8 +98,7 @@ def docker_refusal(page, url, api):
     api.offline = True
     open_app(page, url + "/")
     try:
-        submit_code(page, CODE)
-        progress = page.get_by_test_id("unlock-status")
+        progress = page.get_by_test_id("docker-status")
         expect(progress).to_be_visible()
         expect(progress).to_have_text(LOADING)
         expect(row(page)).to_have_count(0)
@@ -149,10 +118,7 @@ def docker_refusal(page, url, api):
 
 def retry(page):
     recovery = button(page, re.compile(r"^(retry|refresh)$", re.I))
-    if recovery.first.is_visible():
-        activate(recovery.first, False)
-    else:
-        submit_code(page, CODE)
+    activate(recovery.first, False)
 
 
 def navigate(page, name, touch=False):
@@ -164,7 +130,6 @@ def navigate(page, name, touch=False):
 
 def browse(page, url, api, *, touch, wide):
     open_app(page, url + "/")
-    submit_code(page, CODE, touch)
     expect(row(page)).to_be_visible()
     search = page.get_by_label("Find a container")
     search.fill("filter-that-matches-nothing")
@@ -172,7 +137,7 @@ def browse(page, url, api, *, touch, wide):
     search.fill("LONGSEGMENT")
     expect(row(page)).to_be_visible()
     inspect(page, touch)
-    assert api.requests[-1] == ("GET", f"/api/containers/{CONTAINER_ID}", True, True)
+    assert api.requests[-1] == ("GET", f"/api/workspace/containers/{CONTAINER_ID}", False, False)
     assert_no_overflow(page)
     if wide:
         expect(row(page)).to_be_visible()
@@ -190,7 +155,7 @@ def browse(page, url, api, *, touch, wide):
     navigate(page, "Recipes", touch)
     expect(button(page, "New recipe")).to_be_visible()
     assert_no_overflow(page)
-    assert_private(page, locked=False)
+    assert_private(page)
 
 
 def open_recipes(page, url):
@@ -320,7 +285,7 @@ def main():
             data = asset.read_bytes()
             assert not any(marker.encode() in data for marker in fingerprints), f"Fixture data found in {asset.name}"
     cases = [
-        ("slashless-access-and-lock", 1032, 800, "light", False, inventory_access),
+        ("slashless-direct-inventory", 1032, 800, "light", False, inventory_access),
         ("loading-refusal-recovery", 1032, 800, "dark", False, docker_refusal),
         ("recipe-crud", 1032, 800, "light", False, recipes_crud),
         ("recipe-write-refusal-and-discard", 1032, 800, "light", False, recipe_write_refusal),

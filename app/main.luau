@@ -106,6 +106,19 @@ local function refuse(status, code, text, extra)
 	return http.response(status, body, NO_STORE)
 end
 
+local function authorize_workspace(req)
+	local fetch_site = req:header("sec-fetch-site")
+	local message = "Send this change from the Containers workspace."
+	if fetch_site and fetch_site ~= "same-origin" and fetch_site ~= "none" then
+		return refuse(403, "workspace-origin", message)
+	end
+	-- The custom header makes cross-origin browser writes require a CORS preflight.
+	if req.method ~= "GET" and req.method ~= "HEAD" and req:header("x-workspace-request") ~= "1" then
+		return refuse(403, "workspace-request", message)
+	end
+	return nil
+end
+
 -- Who may use the Docker routes: a caller that holds the bearer whose digest the operator configured.
 local function authorize(req)
 	local digest = env.get("CONTAINERS_ACCESS_SHA256")
@@ -187,12 +200,7 @@ local function not_supported(what)
 end
 
 -- /api/docker and /api/containers...: authorized callers only, read-only, two operations.
-local function docker_route(req)
-	local denied = authorize(req)
-	if denied then
-		return denied
-	end
-	local path = req.path
+local function docker_route(req, path)
 	local read_only = req.method == "GET"
 	if path == "/api/docker" or path == "/api/containers" or path:match("^/api/containers/%x+$") then
 		if not read_only then
@@ -253,16 +261,34 @@ http.on_request(function(req)
 	if req.method == "GET" and req.path == "/api/health" then
 		return { status = "ok" }
 	end
-	if req.path:match("^/api/recipes/%d+/build$") then
+	local path = req.path
+	if path == "/api/workspace/docker" or path == "/api/workspace/containers" or path:match("^/api/workspace/containers/%x+$") then
+		local denied = authorize_workspace(req)
+		if denied then
+			return denied
+		end
+		return docker_route(req, (path:gsub("^/api/workspace/", "/api/")))
+	end
+	if path:match("^/api/recipes/%d+/build$") then
 		return not_supported("Building an image from a recipe")
 	end
 	if req.path == "/api/docker" or req.path == "/api/containers" or req.path:match("^/api/containers/")
 		or req.path == "/api/images" or req.path:match("^/api/images/") or req.path == "/api/networks"
 		or req.path == "/api/volumes" or req.path == "/api/exec"
 	then
-		return docker_route(req)
+		local denied = authorize(req)
+		if denied then
+			return denied
+		end
+		return docker_route(req, path)
 	end
-	if req.path == "/api/recipes" then
+	if path == "/api/recipes" or path:match("^/api/recipes/%d+$") then
+		local denied = authorize_workspace(req)
+		if denied then
+			return denied
+		end
+	end
+	if path == "/api/recipes" then
 		setup()
 		if req.method == "GET" then
 			return document([[
