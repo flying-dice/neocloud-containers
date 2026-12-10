@@ -1,13 +1,15 @@
 # NeoCloud Containers
 
-Create, read, list, edit and remove image recipes in the app’s own Postgres schema through NeoCloud SQL. Recipe names are unique across equivalent Docker tags. Removing a recipe does not touch any Docker image.
+Containers shows the Docker containers in an operator-approved label scope and displays the details returned by the scoped provider. Use **Refresh** to check the current state and **Lock Docker** to clear the browser's access code and Docker results. The iPad layout keeps navigation, inventory and inspector in view. Narrow screens have a sidebar button and a back button from the inspector.
 
-The host-dependent product flow requires a provider. The [requirements vault](requirements/index.md) and [approved design and implementation scope](requirements/designs/003-neocloud-migration.md) describe the available behavior and the remaining host dependency.
+Use **Recipes** to create, edit and remove an image name and Dockerfile from the app’s own Postgres schema. Recipe names are unique across equivalent Docker tags. Removing a recipe keeps any images built from it. Recipes are available independently of Docker. The qualified Docker provider supports inventory and redacted inspection. Logs, lifecycle controls, Compose grouping, image builds, and image, volume and network inventory are unavailable.
+
+[Requirements vault](requirements/index.md) · [Design and qualified scope](requirements/designs/003-neocloud-migration.md)
 
 ## Develop
 
 ```sh
-npm ci
+npm ci --ignore-scripts
 npm run build
 npm run check
 python3 -I scripts/check_links.py requirements
@@ -15,6 +17,14 @@ python3 -m unittest discover -s tests
 python3 scripts/package_release.py v0.1.0-dev dist
 ```
 
-Deploy the packaged app to a scratch node with only the modules declared in the manifest. Use the trailing-slash app URL so its assets and requests resolve under its mount point.
+The launcher opens Containers at `/apps/containers/`. The Docker flow requires a sealed Linux x64 archive, the [qualified Docker provider](https://github.com/flying-dice/neoc/tree/59d90b8590585032c5b8b83df2588ae8779c21ae/spec/neocloud/a7-containers-provider), and an operator grant for the bundled native module `hyper`. The source package can be used for recipes without native support.
 
-[NeoCloud app packaging and grants](https://github.com/flying-dice/neoc/blob/ff2d67937474ae9700c2d4281f2576a8644ac9a5/crates/neocloud/README.md)
+Run the sealed build on Linux with the published NeoC `v0.4.0-alpha.2` CLI and the [Hyper v0.1.0 Linux x64 release archive](https://github.com/flying-dice/neoc-vnd-hyper/releases/tag/v0.1.0). The build validates the pinned Hyper digest and ABI before extracting the library.
+
+```sh
+python3 scripts/package_sealed.py v0.1.0-dev dist \
+  --neoc /path/to/neoc \
+  --hyper /path/to/neoc-hyper-0.1.0-x86_64-unknown-linux-gnu.tar.gz
+```
+
+The node operator retains the SQL and launcher grants, allows the sealed app's `hyper` module, and configures `CONTAINERS_PROVIDER_URL` with the fixed loopback provider origin, `CONTAINERS_PROVIDER_TOKEN` with its credential, and `CONTAINERS_ACCESS_SHA256` with the SHA-256 digest of the separate 64-character hexadecimal access code given to authorized users. The Docker provider enforces the label scope and verifies membership on inspection.

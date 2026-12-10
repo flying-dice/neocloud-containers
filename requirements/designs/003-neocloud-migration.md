@@ -6,33 +6,27 @@ type: design
 
 ![Approved Containers design on iPhone and iPad](images/approved-os27.png)
 
-This is the Containers comparison from the [approved OS 27 design packet](https://github.com/flying-dice/neocloud-apps/blob/bfb6c0c06ed44d9dfe0c6b226ed6769508f802b2/design/2026-12-03-migration-review/README.md). [Product owner approval](https://flying-dice.atlassian.net/browse/NEOC-580)
+The [approved OS 27 design packet](https://github.com/flying-dice/neocloud-apps/blob/bfb6c0c06ed44d9dfe0c6b226ed6769508f802b2/design/2026-12-03-migration-review/README.md) established the sidebar, inventory and inspector layout. [Product owner approval](https://flying-dice.atlassian.net/browse/NEOC-580)
 
-## Image recipe management
+## Qualified NeoCloud release
 
-Create, read, list, edit and remove image recipes in the app’s own Postgres schema through NeoCloud SQL. Recipe names are unique across equivalent Docker tags. Removing a recipe does not touch any Docker image.
+The window uses Fleet UIKit, with the inventory and inspector side by side on iPad and stacked on narrow screens. Recipes are reachable from the sidebar and use an editor with field errors and discard confirmation.
 
-GET /api/docker and POST /api/recipes/{id}/build return 503. GET and POST /api/recipes and GET, PUT and DELETE /api/recipes/{id} implement the recipe path.
+Docker discovery and inspection use the alpha-qualified provider, with its fixed operator-configured endpoint and Docker label scope. The inventory displays name, image and state. Details display the provider's redacted data, including network mode, restart policy and counts for mounts and published ports. The provider omits Compose labels, raw ports, environment values and command details. Logs, image inventory, builds, networks, volumes and host changes remain unavailable. The app explains the limits and offers Refresh when the configured provider is unreachable.
 
-## Host dependency
+An operator-provided code unlocks Docker in the browser. Lock clears the code and Docker results. Recipes continue to use the app's own Postgres schema through NeoCloud SQL and respect existing app grants. Removing a recipe leaves Docker images intact.
 
-The local NeoCloud node at port 8080 reported no native modules in GET /api/platform and no configured adapters in GET /api/adapters. NeoCloud restricts host capabilities to operator-installed and granted native modules. The current Luau adapter port is for telemetry. [NeoCloud runtime and native modules](https://github.com/flying-dice/neoc/blob/ff2d67937474ae9700c2d4281f2576a8644ac9a5/crates/neocloud/README.md#native-modules)
+## Installed app
 
-**Missing functionality.** Container and Compose inventory, inspection, logs, live updates, mutations, image inventory, pulls, builds, pruning, volumes, networks, configured Docker endpoints, and the limited container agent operations.
+The installed iPad window shows the scoped inventory and inspector together. On iPhone the inspector opens above the inventory. Both views show Docker data from containers started for the review.
 
-**Provider requirements.** An operator-installed and granted Docker provider for inventory, logs and approved Docker mutations. It needs an explicitly bound Docker endpoint and narrow Docker operations. The application needs no raw socket, arbitrary outbound proxy or native module bundled with it.
-
-The approved pictures show an operational host. Compare that state at matched iPhone and iPad viewports after the provider is available. The current browser state has separate recovery behavior.
-
-## Framework7 implementation
-
-Use Framework7 9.4.0 in its iOS theme. [Popup](https://framework7.io/docs/popup) and [Dialog](https://framework7.io/docs/dialog) handle the recipe editor and the destructive confirmation. [List View](https://framework7.io/docs/list-view) handles the recipe list. CSS is limited to the Dockerfile’s monospace field, wrapping long names and hidden helper text.
-
-## Verification
-
-A scratch NeoCloud deployment verified read, add, edit, delete, required fields, Docker tag aliases, conflicting edits and six simultaneous duplicate submissions creating one recipe. Browser checks exercised the form, retained a draft after refusal, saved an edit across reload and confirmed deletion at the iPhone viewport. The browser layout also loaded at the iPad viewport.
+| Device | Light | Dark |
+| --- | --- | --- |
+| iPad | [Light window](images/containers-fleet-ipad-light.png) | [Dark window](images/containers-fleet-ipad-dark.png) |
+| iPhone | [Light window](images/containers-fleet-iphone-light.png) | [Dark window](images/containers-fleet-iphone-dark.png) |
 
 ## Related
 
 - [Product requirements](../index.md)
-- [Applicable story](../stories/014-build-from-recipes.md)
+- [Qualified release acceptance criteria](../stories/025-use-containers-on-neocloud.md)
+- [Image recipes](../stories/014-build-from-recipes.md)
