@@ -408,13 +408,21 @@ function confirmAction(title, message, cancel, action, callback) {
   get('confirm-cancel').textContent = cancel;
   get('confirm-action').textContent = action;
   currentConfirmation = callback;
-  confirmation.returnValue = 'cancel';
   confirmation.showModal();
 }
-confirmation.addEventListener('close', () => {
+function resolveConfirmation(confirmed) {
   const callback = currentConfirmation;
   currentConfirmation = null;
-  if (confirmation.returnValue === 'confirm') callback();
+  confirmation.close();
+  if (confirmed) callback();
+}
+confirmation.addEventListener('submit', (event) => {
+  event.preventDefault();
+  resolveConfirmation(event.submitter?.value === 'confirm');
+});
+confirmation.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  resolveConfirmation(false);
 });
 
 function dismissEditor() {
