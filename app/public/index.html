@@ -3,83 +3,109 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:,">
   <title>Containers</title>
-  <link rel="stylesheet" href="./vendor/framework7-bundle.min.css">
-  <link rel="stylesheet" href="./app.css">
-  <script src="./vendor/framework7-bundle.min.js" defer></script>
-  <script src="./app.js" defer></script>
+  <link rel="stylesheet" id="app-styles">
+  <script>
+    if (/^\/apps\/[^/]+$/.test(location.pathname)) {
+      history.replaceState(null, '', location.pathname + '/' + location.search + location.hash);
+    }
+    document.querySelector('#app-styles').href = './app.css';
+  </script>
 </head>
 <body>
-  <div id="app">
-    <div class="view view-main view-init">
-      <div class="page" data-name="containers">
-        <div class="navbar">
-          <div class="navbar-bg"></div>
-          <div class="navbar-inner"><div class="title">Containers</div></div>
-        </div>
-        <main class="page-content">
-          <section class="card card-outline" aria-labelledby="docker-title">
-            <h1 id="docker-title" class="card-header">Docker availability</h1>
-            <div class="card-content card-content-padding" id="docker-status" role="status">Checking Docker availability…</div>
-          </section>
-          <section aria-labelledby="recipes-title" class="recipes-section">
-            <h2 id="recipes-title" class="block-title block-title-medium">Image Recipes</h2>
-            <div class="block block-strong block-outline-ios">
-              <div class="display-flex justify-content-flex-end">
-                <button class="button button-fill button-large" type="button" id="create-recipe">Add Recipe</button>
-              </div>
-              <p id="recipe-status" role="status" aria-live="polite">Loading recipes…</p>
-              <button class="button button-outline button-large" type="button" id="reload-recipes" hidden>Retry</button>
-            </div>
-            <div class="list inset"><ul id="recipe-list"></ul></div>
-          </section>
-        </main>
-      </div>
-    </div>
-    <div class="popup recipe-popup" aria-labelledby="editor-title" role="dialog" aria-modal="true">
-      <div class="view">
-        <div class="page">
-          <div class="navbar">
-            <div class="navbar-bg"></div>
-            <div class="navbar-inner">
-              <div class="title" id="editor-title">Add Recipe</div>
-              <div class="right"><button class="link button" id="close-editor" type="button">Cancel</button></div>
-            </div>
+  <ui-window draws-system-chrome="false" tint-color="var(--accent)">
+    <div id="workspace" class="workspace" inert data-testid="workspace" data-section="containers" data-screen="list">
+      <aside id="sidebar" class="sidebar" aria-label="Containers sidebar" data-testid="sidebar">
+        <header><strong><ui-image-view image="cube" aria-hidden="true"></ui-image-view> Containers</strong><button type="button" id="sidebar-close" class="sidebar-close plain" aria-label="Close sidebar" data-testid="sidebar-close">×</button></header>
+        <nav aria-label="Sections">
+          <button type="button" data-section="containers" data-testid="nav-containers" aria-current="page"><ui-image-view image="archive" aria-hidden="true"></ui-image-view> All Containers <span id="nav-count"></span></button>
+          <button type="button" data-section="images" data-testid="nav-images"><ui-image-view image="cube" aria-hidden="true"></ui-image-view> Images</button>
+          <button type="button" data-section="volumes" data-testid="nav-volumes"><ui-image-view image="hard-drives" aria-hidden="true"></ui-image-view> Volumes</button>
+          <button type="button" data-section="networks" data-testid="nav-networks"><ui-image-view image="network" aria-hidden="true"></ui-image-view> Networks</button>
+          <button type="button" data-section="recipes" data-testid="nav-recipes"><ui-image-view image="file-text" aria-hidden="true"></ui-image-view> Recipes</button>
+        </nav>
+        <footer><strong>Docker</strong><div id="scope">Operator-managed connection</div></footer>
+      </aside>
+      <main class="columns">
+        <section class="inventory" aria-labelledby="inventory-title" data-testid="inventory">
+          <header class="titlebar">
+            <h1 id="inventory-title" tabindex="-1">Containers</h1>
+            <button type="button" id="create-recipe" class="primary" data-testid="new-recipe" hidden>New recipe</button>
+          </header>
+          <div class="toolbar">
+            <span id="wide-section-label" class="breadcrumb"><ui-image-view image="sidebar" aria-hidden="true"></ui-image-view> <span>All Containers</span></span>
+            <button type="button" id="sidebar-toggle" class="plain" aria-controls="sidebar" aria-expanded="false" data-testid="sidebar-toggle"><ui-image-view image="sidebar" aria-hidden="true"></ui-image-view> <span id="section-label">All Containers</span><span class="visually-hidden"> · Open sidebar</span></button>
+            <button type="button" id="lock-docker" class="plain" data-testid="lock-docker" hidden>Lock Docker</button>
           </div>
-          <div class="page-content">
-            <form id="recipe-form" novalidate>
-              <div class="list list-strong-ios list-outline-ios list-dividers-ios inset">
-                <ul>
-                  <li class="item-content item-input">
-                    <div class="item-inner">
-                      <label class="item-title item-label" for="image-name">Image Name</label>
-                      <div class="item-input-wrap">
-                        <input type="text" id="image-name" name="name" required autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="name-error" placeholder="workspace/app:latest">
-                        <p class="text-color-red" id="name-error" role="alert"></p>
-                      </div>
-                    </div>
-                  </li>
-                  <li class="item-content item-input">
-                    <div class="item-inner">
-                      <label class="item-title item-label" for="dockerfile">Dockerfile</label>
-                      <div class="item-input-wrap">
-                        <textarea id="dockerfile" name="dockerfile" required autocapitalize="none" spellcheck="false" rows="8" aria-describedby="dockerfile-error"></textarea>
-                        <p class="text-color-red" id="dockerfile-error" role="alert"></p>
-                      </div>
-                    </div>
-                  </li>
-                </ul>
-              </div>
-              <div class="block">
-                <button class="button button-fill button-large" id="save-recipe" type="submit" disabled>Save Recipe</button>
-                <p id="editor-error" role="alert" class="text-color-red"></p>
-                <button type="button" class="button button-large color-red" id="delete-recipe" hidden>Remove Recipe</button>
-              </div>
+          <div id="docker-panel">
+            <form id="unlock-form" class="group" aria-labelledby="unlock-title" data-testid="unlock-form">
+              <h2 id="unlock-title">Docker is locked</h2>
+              <p>Enter the Docker access code from your NeoCloud operator.</p>
+              <label for="access-code">Docker access code</label>
+              <input id="access-code" data-testid="access-code" type="password" autocomplete="off" required>
+              <button type="submit" id="unlock-button" class="primary" data-testid="unlock-docker">Unlock Docker</button>
+              <p id="unlock-status" class="muted" role="status" data-testid="unlock-status"></p>
+              <p id="unlock-error" class="error" role="alert" data-testid="unlock-error"></p>
             </form>
+            <div id="scoped-inventory" hidden>
+              <label class="search"><ui-image-view image="magnifying-glass" aria-hidden="true"></ui-image-view><input id="search" data-testid="container-search" type="search" placeholder="Find a container" aria-label="Find a container"></label>
+              <div class="toolbar"><p id="docker-status" role="status" data-testid="docker-status"></p><button type="button" id="refresh" class="plain" data-testid="refresh-docker">Refresh</button></div>
+              <ul id="container-list" class="group rows" data-testid="container-list"></ul>
+            </div>
           </div>
-        </div>
-      </div>
+          <div id="recipe-panel" hidden>
+            <div class="toolbar"><p id="recipe-status" role="status" data-testid="recipe-status">Loading recipes…</p><button type="button" id="reload-recipes" class="plain" data-testid="retry-recipes" hidden>Retry</button></div>
+            <ul id="recipe-list" class="group rows" data-testid="recipe-list"></ul>
+          </div>
+          <div id="unavailable-panel" class="group" hidden><p id="unavailable-copy" data-testid="unavailable-copy"></p></div>
+        </section>
+        <section class="inspector" aria-labelledby="inspector-title" data-testid="inspector">
+          <button type="button" id="back" class="plain" data-testid="back-to-containers"><ui-image-view image="caret-left" aria-hidden="true"></ui-image-view> Back to Containers</button>
+          <header class="titlebar"><h2 id="inspector-title" tabindex="-1">Container</h2></header>
+          <p id="inspector-status" class="muted" role="status" data-testid="inspect-status">Select a container to inspect it.</p>
+          <div id="container-detail" hidden>
+            <div id="container-summary" class="detail-heading"></div>
+            <p class="read-only muted" data-testid="read-only-note">This scoped Docker connection is read-only. Container controls are unavailable.</p>
+            <div class="segments" aria-label="Inspector views">
+              <button type="button" data-view="logs" data-testid="inspect-logs" aria-pressed="false">Logs</button>
+              <button type="button" data-view="details" data-testid="inspect-details" aria-pressed="true">Details</button>
+            </div>
+            <p id="logs" class="group muted" data-testid="logs-unavailable" hidden>Logs are unavailable with this Docker provider.</p>
+            <dl id="details" class="group facts" data-testid="container-details"></dl>
+          </div>
+        </section>
+      </main>
+      <div class="scrim" id="scrim" aria-hidden="true"></div>
     </div>
-  </div>
+    <dialog id="editor" aria-labelledby="editor-title" data-testid="recipe-editor">
+      <form id="recipe-form" novalidate>
+        <header>
+          <button type="button" id="close-editor" class="plain" data-testid="cancel-editor">Cancel</button>
+          <h2 id="editor-title">New recipe</h2>
+          <button type="submit" id="save-recipe" class="primary" data-testid="save-recipe" disabled>Save recipe</button>
+        </header>
+        <div class="fields">
+          <label for="image-name">Image name</label>
+          <input id="image-name" data-testid="recipe-name" name="name" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="workspace/app:latest" aria-describedby="name-error">
+          <p id="name-error" class="error" role="alert" data-testid="recipe-name-error"></p>
+          <label for="dockerfile">Dockerfile</label>
+          <textarea id="dockerfile" data-testid="recipe-dockerfile" name="dockerfile" required autocapitalize="none" spellcheck="false" rows="8" aria-describedby="dockerfile-error"></textarea>
+          <p id="dockerfile-error" class="error" role="alert" data-testid="recipe-dockerfile-error"></p>
+          <p id="editor-error" class="error" role="alert" data-testid="recipe-error"></p>
+          <button type="button" id="delete-recipe" class="danger plain" data-testid="remove-recipe" hidden>Remove recipe</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="confirmation" aria-labelledby="confirm-title" aria-describedby="confirm-copy" data-testid="confirmation">
+      <form method="dialog">
+        <h2 id="confirm-title"></h2><p id="confirm-copy"></p>
+        <footer><button type="submit" class="plain" value="cancel" id="confirm-cancel" data-testid="cancel-confirmation" autofocus></button>
+          <button type="submit" class="plain danger" value="confirm" id="confirm-action" data-testid="confirm-action"></button></footer>
+      </form>
+    </dialog>
+  </ui-window>
+  <script>import('./app.js');</script>
 </body>
 </html>

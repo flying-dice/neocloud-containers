@@ -19,6 +19,8 @@ Grounded in the userâ€™s brief and a read of the current app, done at the userâ€
 
 ## Stories
 
+- [Use Containers on a NeoCloud node](stories/025-use-containers-on-neocloud.md). This story records the qualified scope for the NeoCloud release.
+
 - [Browse containers](stories/001-browse-containers.md)
 - [Find a container](stories/002-find-a-container.md)
 - [Read logs](stories/003-read-logs.md)

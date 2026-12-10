@@ -1,4 +1,4 @@
-name: NeoCloud app release
+name: Containers release
 
 on:
   pull_request:
@@ -12,54 +12,78 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Build and check the Framework7 app
-        run: npm ci && npm run build && npm run check
-      - name: Check product requirement links
-        run: python3 -I scripts/check_links.py requirements
-      - name: Test the release packager
-        run: python3 -m unittest discover -s tests
-      - name: Build the app archive
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Verify the Fleet assets
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          npm run check
+          git diff --exit-code -- app/public/uikit.js app/public/uikit-notices.txt
+      - name: Check the requirements vault and packager
+        run: |
+          python3 -I scripts/check_links.py requirements
+          python3 -m unittest discover -s tests
+      - name: Build and verify the sealed app
         env:
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0-ci' }}
-        run: python3 scripts/package_release.py "$TAG" "$RUNNER_TEMP"
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --retry 3 -fsSL https://github.com/flying-dice/neoc/releases/download/v0.4.0-alpha.2/neoc-x86_64-unknown-linux-gnu -o neoc
+          echo '6b0840c21e73bf29e868f3c9cf2e9a1f5de8a90fc727f3e46badb45c22534dd4  neoc' | sha256sum --check --strict
+          chmod +x neoc
+          hyper=neoc-hyper-0.1.0-x86_64-unknown-linux-gnu.tar.gz
+          curl --retry 3 -fsSL "https://github.com/flying-dice/neoc-vnd-hyper/releases/download/v0.1.0/$hyper" -o "$hyper"
+          python3 "$GITHUB_WORKSPACE/scripts/package_sealed.py" "$TAG" "$RUNNER_TEMP/containers-release" --neoc "$RUNNER_TEMP/neoc" --hyper "$hyper"
+      - name: Build the source archive
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0-ci' }}
+        run: python3 scripts/package_release.py "$TAG" "$RUNNER_TEMP/containers-release"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: containers-release
+          path: ${{ runner.temp }}/containers-release/
+          if-no-files-found: error
 
   publish:
     if: github.ref_type == 'tag'
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     permissions:
       contents: write
     concurrency:
-      group: publish-${{ github.ref }}
+      group: containers-release-${{ github.ref }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@v8
         with:
-          persist-credentials: false
-      - name: Build and check the Framework7 app
-        run: npm ci && npm run build && npm run check
-      - name: Publish the GitHub release
+          name: containers-release
+          path: ${{ runner.temp }}/containers-release
+      - name: Publish the verified archives
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
+          GH_REPO: ${{ github.repository }}
         run: |
           tag="$GITHUB_REF_NAME"
-          archive=$(python3 scripts/package_release.py "$tag" "$RUNNER_TEMP")
+          archive="$RUNNER_TEMP/containers-release/containers-${tag#v}-linux_x64.app.ntar"
+          source="$RUNNER_TEMP/containers-release/containers-${tag#v}.tar.gz"
           if release=$(gh release view "$tag" --json isDraft,assets); then
             if jq -e '.isDraft' <<<"$release" >/dev/null; then
-              gh release upload "$tag" "$archive" --clobber
+              gh release upload "$tag" "$archive" "$source" --clobber
               gh release edit "$tag" --draft=false
             else
-              jq -e --arg name "$(basename "$archive")" 'any(.assets[]; .name == $name)' <<<"$release" >/dev/null
+              jq -e --arg sealed "$(basename "$archive")" --arg source "$(basename "$source")" \
+                'any(.assets[]; .name == $sealed) and any(.assets[]; .name == $source)' <<<"$release" >/dev/null
             fi
             exit
           fi
           flags=()
           if [[ "$tag" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$tag" "$archive" --verify-tag "${flags[@]}" --title "$tag" --notes "NeoCloud release archive: $(basename "$archive")"
+          gh release create "$tag" "$archive" "$source" --verify-tag "${flags[@]}" --title "Containers $tag" --notes "Containers source archive and sealed archive for Linux x64."
