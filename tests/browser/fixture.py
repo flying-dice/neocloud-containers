@@ -4,8 +4,7 @@ from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
-from threading import Event
-from threading import Thread
+from threading import Event, Thread
 from urllib.parse import urlsplit
 
 MOUNT = "/apps/containers"
@@ -63,6 +62,7 @@ NAME = "scoped-browser-worker"
 IMAGE = "docker.io/library/" + "longsegment" * 16 + ":latest"
 OFFLINE = "The Docker provider is not answering."
 DUPLICATE = "A recipe already uses this image name."
+RECIPE_REFUSAL = "Recipes are temporarily unavailable."
 ROW = {
     "id": CONTAINER_ID, "name": NAME, "image": IMAGE, "image_id": "sha256:" + "3f" * 32,
     "created": "2026-12-08T15:42:00Z", "state": "running",
@@ -87,6 +87,7 @@ class ContainersAPI:
         self.offline = False
         self.empty = False
         self.code_revoked = False
+        self.refuse_next_recipe = False
 
     def reply(self, method, path, data, authorization):
         accepted = authorization == f"Bearer {CODE}"
@@ -138,6 +139,9 @@ class ContainersAPI:
 
     def save(self, data, ident=None):
         assert set(data) == {"name", "dockerfile"}
+        if self.refuse_next_recipe:
+            self.refuse_next_recipe = False
+            return 503, {"error": RECIPE_REFUSAL}
         # The only alias pair in the scenario. Canonicalisation itself is tested
         # by the real NeoCloud API acceptance checks.
         aliases = {"alpine", "docker.io/library/alpine:latest"}

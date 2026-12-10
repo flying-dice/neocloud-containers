@@ -7,7 +7,9 @@ import re
 
 from playwright.sync_api import expect, sync_playwright
 
-from fixture import CODE, CONTAINER_ID, DUPLICATE, IMAGE, NAME, OFFLINE, WRONG_CODE, ContainersAPI, serve
+from fixture import (
+    CODE, CONTAINER_ID, DUPLICATE, IMAGE, MOUNT, NAME, OFFLINE, RECIPE_REFUSAL, WRONG_CODE, ContainersAPI, serve,
+)
 
 
 DRAFT = "FROM alpine:3.20\nRUN printf 'browser acceptance'"
@@ -53,6 +55,19 @@ def assert_no_overflow(page):
     assert not re.search(r"user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?:\D|$)", viewport, re.I)
 
 
+def wait_for_app(page):
+    # The runtime imports Fleet and then attaches the app's event handlers.
+    page.wait_for_function("""() => {
+        const workspace = document.querySelector("#workspace");
+        return workspace?.dataset.sidebar !== undefined && !workspace.inert;
+    }""")
+
+
+def open_app(page, url):
+    page.goto(url)
+    wait_for_app(page)
+
+
 def submit_code(page, code, touch=False):
     access = page.get_by_test_id("access-code")
     expect(access).to_have_accessible_name("Docker access code")
@@ -72,7 +87,7 @@ def inspect(page, touch=False):
 
 
 def inventory_access(page, url, api):
-    page.goto(url)
+    open_app(page, url)
     assert_private(page, locked=True)
     expect(row(page)).to_have_count(0)
     submit_code(page, WRONG_CODE)
@@ -82,6 +97,7 @@ def inventory_access(page, url, api):
     expect(row(page)).to_be_visible()
     expect(row(page)).to_contain_text("Running", ignore_case=True)
     expect(row(page)).to_contain_text(IMAGE)
+    expect(row(page)).to_have_accessible_name(re.compile(f"{NAME}.*{re.escape(IMAGE)}.*running", re.I))
     inspect(page)
     assert ("GET", "/api/containers", True, True) in api.requests
     assert ("GET", f"/api/containers/{CONTAINER_ID}", True, True) in api.requests
@@ -94,6 +110,7 @@ def inventory_access(page, url, api):
     expect(row(page)).to_be_visible()
     before = len(api.requests)
     page.reload()
+    wait_for_app(page)
     expect(page.get_by_label("Docker access code")).to_be_visible()
     assert_private(page, locked=True)
     assert all(not sent for _, _, _, sent in api.requests[before:])
@@ -109,14 +126,17 @@ def inventory_access(page, url, api):
 def docker_refusal(page, url, api):
     api.docker_reply.clear()
     api.offline = True
-    page.goto(url + "/")
+    open_app(page, url + "/")
     try:
         submit_code(page, CODE)
-        expect(page.get_by_text(LOADING).first).to_be_visible()
+        progress = page.get_by_test_id("unlock-status")
+        expect(progress).to_be_visible()
+        expect(progress).to_have_text(LOADING)
         expect(row(page)).to_have_count(0)
     finally:
         api.docker_reply.set()
-    expect(page.get_by_text(OFFLINE, exact=True)).to_be_visible()
+    expect(page.get_by_test_id("docker-status")).to_contain_text(OFFLINE)
+    expect(page.get_by_test_id("docker-status")).to_be_visible()
     expect(row(page)).to_have_count(0)
     api.offline = False
     api.empty = True
@@ -143,7 +163,7 @@ def navigate(page, name, touch=False):
 
 
 def browse(page, url, api, *, touch, wide):
-    page.goto(url + "/")
+    open_app(page, url + "/")
     submit_code(page, CODE, touch)
     expect(row(page)).to_be_visible()
     search = page.get_by_label("Find a container")
@@ -158,10 +178,15 @@ def browse(page, url, api, *, touch, wide):
         expect(row(page)).to_be_visible()
     else:
         expect(row(page)).not_to_be_visible()
-        activate(button(page, re.compile(r"^back", re.I)), touch)
+        activate(page.get_by_test_id("back-to-containers"), touch)
         expect(row(page)).to_be_visible()
-    navigate(page, "Networks", touch)
-    expect(page.get_by_test_id("unavailable-copy")).to_contain_text(UNAVAILABLE)
+        expect(row(page)).to_be_focused()
+    for section in ("Images", "Volumes", "Networks"):
+        navigate(page, section, touch)
+        unavailable = page.get_by_test_id("unavailable-copy")
+        expect(unavailable).to_be_visible()
+        expect(unavailable).to_contain_text(section)
+        expect(unavailable).to_contain_text(UNAVAILABLE)
     navigate(page, "Recipes", touch)
     expect(button(page, "New recipe")).to_be_visible()
     assert_no_overflow(page)
@@ -169,7 +194,7 @@ def browse(page, url, api, *, touch, wide):
 
 
 def open_recipes(page, url):
-    page.goto(url + "/")
+    open_app(page, url + "/")
     navigate(page, "Recipes")
     expect(button(page, "New recipe")).to_be_visible()
 
@@ -229,6 +254,27 @@ def canonical_conflict(page, url, api):
     expect(button(page, "Edit workspace/distinct:latest")).to_be_visible()
     assert len(api.recipes) == 2
 
+    activate(button(page, "Edit workspace/distinct:latest"), False)
+    name.fill(alias)
+    activate(button(page, "Save recipe"), False)
+    expect(page.get_by_test_id("recipe-name-error")).to_have_text(DUPLICATE)
+    expect(name).to_have_value(alias)
+    expect(dockerfile).to_have_value(UPDATED)
+    assert {record["name"] for record in api.recipes.values()} == {"alpine", "workspace/distinct:latest"}
+
+
+def recipe_write_refusal(page, url, api):
+    open_recipes(page, url)
+    api.refuse_next_recipe = True
+    add_recipe(page, "workspace/retry:latest", DRAFT)
+    expect(page.get_by_test_id("recipe-error")).to_have_text(RECIPE_REFUSAL)
+    expect(page.get_by_test_id("recipe-name")).to_have_value("workspace/retry:latest")
+    expect(page.get_by_test_id("recipe-dockerfile")).to_have_value(DRAFT)
+    activate(button(page, "Cancel"), False)
+    activate(button(page, "Discard draft"), False)
+    expect(page.get_by_test_id("recipe-editor")).not_to_be_visible()
+    assert not api.recipes
+
 
 def run_case(browser, public, width, height, theme, touch, check: Callable):
     api = ContainersAPI()
@@ -241,7 +287,7 @@ def run_case(browser, public, width, height, theme, touch, check: Callable):
             if response.status >= 400 and "/api/" not in response.url else None)
     try:
         with serve(public, api) as url:
-            origin = url.split("/apps/containers", 1)[0]
+            origin = url.removesuffix(MOUNT)
 
             def same_origin(route):
                 if route.request.url.startswith(origin + "/"):
@@ -268,10 +314,16 @@ def main():
     parser.add_argument("--public-dir", type=Path, required=True)
     parser.add_argument("--executable", type=Path)
     args = parser.parse_args()
+    fingerprints = (CODE, WRONG_CODE, NAME, CONTAINER_ID)
+    for asset in args.public_dir.rglob("*"):
+        if asset.is_file():
+            data = asset.read_bytes()
+            assert not any(marker.encode() in data for marker in fingerprints), f"Fixture data found in {asset.name}"
     cases = [
         ("slashless-access-and-lock", 1032, 800, "light", False, inventory_access),
         ("loading-refusal-recovery", 1032, 800, "dark", False, docker_refusal),
         ("recipe-crud", 1032, 800, "light", False, recipes_crud),
+        ("recipe-write-refusal-and-discard", 1032, 800, "light", False, recipe_write_refusal),
         ("canonical-recipe-conflict-and-draft", 820, 1000, "dark", False, canonical_conflict),
         ("wide-keyboard-light", 1032, 1376, "light", False,
          lambda page, url, api: browse(page, url, api, touch=False, wide=True)),

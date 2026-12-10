@@ -18,3 +18,10 @@ Feature: Keep image recipes
     Then the equivalent image name is refused beside the field and the entire draft is retained
     When I correct the name and try again
     Then the draft becomes a second recipe
+
+  Scenario: Discard a draft after a save refusal
+    Given the recipe service refuses a new recipe temporarily
+    When I submit a valid image name and Dockerfile
+    Then the service error is shown and both fields retain their values
+    When I confirm discarding the draft
+    Then no recipe is created
