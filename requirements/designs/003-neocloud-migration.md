@@ -16,6 +16,15 @@ Docker discovery and inspection use the alpha-qualified provider, with its fixed
 
 An operator-provided code unlocks Docker in the browser. Lock clears the code and Docker results. Recipes continue to use the app's own Postgres schema through NeoCloud SQL and respect existing app grants. Removing a recipe leaves Docker images intact.
 
+## Installed app
+
+The installed iPad window shows the scoped inventory and inspector together. On iPhone the inspector opens above the inventory. Both views show Docker data from containers started for the review.
+
+| Device | Light | Dark |
+| --- | --- | --- |
+| iPad | [Light window](images/containers-fleet-ipad-light.png) | [Dark window](images/containers-fleet-ipad-dark.png) |
+| iPhone | [Light window](images/containers-fleet-iphone-light.png) | [Dark window](images/containers-fleet-iphone-dark.png) |
+
 ## Related
 
 - [Product requirements](../index.md)
