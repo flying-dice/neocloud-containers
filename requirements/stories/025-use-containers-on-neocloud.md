@@ -1,7 +1,7 @@
 ---
 type: story
 importance: "Must have"
-status: "IN PROGRESS"
+status: "VERIFIED"
 ---
 
 # Use Containers on a NeoCloud node
@@ -16,6 +16,10 @@ As a NeoCloud user, I want to inspect the operator-approved Docker scope and man
 - Images, Volumes, Networks, logs and host operations explain their availability. The app exposes no host mutation or arbitrary container lookup. Compose grouping depends on labels the qualified provider does not supply.
 - Recipes can be listed, created, edited and removed. Saving failures keep the draft and explain the error. Closing a changed form asks before discarding. Removal asks once and leaves Docker images intact.
 - The app functions from the launcher mount with or without a trailing slash. Both source and Linux sealed release archives contain the Fleet assets, and the sealed archive uses the verified Hyper version required by the node.
+
+## Verification
+
+The Fleet implementation passed all eight packaged browser checks in Chromium and WebKit against the Linux sealed release, including unlock, lock, provider refusal, responsive navigation, recipe conflicts and draft recovery. The Linux packager tests passed, and the sealed release rebuilt byte-for-byte.
 
 ## Related
 
