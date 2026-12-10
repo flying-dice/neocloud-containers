@@ -33,7 +33,7 @@ textarea { font: .95rem ui-monospace, monospace; resize: vertical; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 ui-window { display: block; width: 100%; }
 ui-image-view { flex: none; width: 19px; height: 19px; vertical-align: middle; }
-.workspace { display: grid; height: 100vh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.workspace { display: grid; background: var(--canvas); height: 100vh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .columns { display: grid; min-width: 0; min-height: 0; }
 .inventory, .inspector, .sidebar { min-width: 0; overflow: auto; padding: 14px 16px 22px; }
 .sidebar { display: none; background: var(--canvas); }
