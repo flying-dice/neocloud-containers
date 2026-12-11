@@ -17,7 +17,7 @@ HYPER_ASSET = "neoc-hyper-0.1.0-x86_64-unknown-linux-gnu.tar.gz"
 HYPER_SHA256 = "1bb54da5e7732fcd7923b17d533c26acd584360c941a377031ef414850f6811d"
 NATIVE = "native/hyper.so"
 TARGET = "linux_x64"
-ASSETS = ("index.html", "app.css", "app.js", "uikit.js", "uikit-notices.txt")
+ASSETS = ("index.html", "app.css", "app.js", "uikit.js", "uikit.css", "uikit-notices.txt")
 
 
 def hyper_library(release: Path) -> bytes:

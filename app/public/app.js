@@ -10,7 +10,7 @@ const form = get('recipe-form');
 const imageName = get('image-name');
 const dockerfile = get('dockerfile');
 const wide = matchMedia('(min-width: 900px)');
-const compact = matchMedia('(max-width: 699px)');
+const compact = matchMedia('(width < 700px)');
 const docker = { controller: new AbortController(), rows: [], selected: null, view: 'details', refreshing: false };
 let editing = null;
 let recipeBusy = false;
@@ -63,17 +63,20 @@ const sectionButtons = Array.from(get('sidebar').querySelectorAll('[data-section
 
 function toggleSidebar(open, restoreFocus = true) {
   open = open && !wide.matches;
-  workspace.dataset.sidebar = open ? 'open' : 'closed';
+  workspace.classList.toggle('show-primary', open);
   get('sidebar-toggle').setAttribute('aria-expanded', String(open));
   get('sidebar').inert = !open && !wide.matches;
-  workspace.querySelector('main').inert = open;
+  for (const pane of [get('inventory-title').closest('section'), get('inspector-title').closest('section')]) {
+    pane.inert = open;
+  }
   if (open) get('sidebar').querySelector('[aria-current]').focus();
   else if (restoreFocus && !wide.matches) get('sidebar-toggle').focus();
 }
 
 function showSection(section) {
   workspace.dataset.section = section;
-  workspace.dataset.screen = 'list';
+  workspace.classList.toggle('ui-workspace--no-detail', section !== 'containers');
+  workspace.classList.remove('show-detail');
   const name = sectionNames[section];
   get('inventory-title').textContent = section === 'containers' ? 'Containers' : name;
   get('section-label').textContent = name;
@@ -96,6 +99,9 @@ get('sidebar-toggle').addEventListener('click', () => toggleSidebar(true));
 get('sidebar-close').addEventListener('click', () => toggleSidebar(false));
 get('scrim').addEventListener('click', () => toggleSidebar(false));
 wide.addEventListener('change', () => toggleSidebar(false, false));
+compact.addEventListener('change', () => {
+  if (workspace.classList.contains('show-primary')) toggleSidebar(false);
+});
 for (const button of sectionButtons) button.addEventListener('click', () => showSection(button.dataset.section));
 toggleSidebar(false, false);
 
@@ -122,7 +128,7 @@ function containerHeading(container) {
 
 function row(container) {
   const li = element('li');
-  const button = element('button');
+  const button = element('button', 'ui-list-row');
   button.type = 'button';
   button.dataset.testid = 'container-row';
   button.dataset.container = container.id;
@@ -139,7 +145,7 @@ function clearInspector(status = 'Select a container to inspect it.') {
   get('container-summary').replaceChildren();
   get('details').replaceChildren();
   get('inspector-status').textContent = status;
-  workspace.dataset.screen = 'list';
+  workspace.classList.remove('show-detail');
 }
 
 function renderInventory() {
@@ -233,7 +239,7 @@ async function openContainer(container, { focus = true } = {}) {
   const current = () => !controller.signal.aborted && ticket === inspection && docker.selected === container.id;
   if (focus || docker.selected !== container.id) inspectorView('details');
   docker.selected = container.id;
-  if (focus) workspace.dataset.screen = 'detail';
+  if (focus) workspace.classList.add('show-detail');
   for (const button of inventory.querySelectorAll('button')) {
     if (button.dataset.container === container.id) button.setAttribute('aria-current', 'true');
     else button.removeAttribute('aria-current');
@@ -261,7 +267,7 @@ async function openContainer(container, { focus = true } = {}) {
 }
 
 function backToList() {
-  workspace.dataset.screen = 'list';
+  workspace.classList.remove('show-detail');
   (inventory.querySelector('[aria-current="true"]') || get('inventory-title')).focus();
 }
 
@@ -271,14 +277,14 @@ for (const button of inspect.querySelectorAll('[data-view]')) {
 }
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || editor.open || confirmation.open) return;
-  if (workspace.dataset.sidebar === 'open') toggleSidebar(false);
-  else if (compact.matches && workspace.dataset.screen === 'detail') backToList();
+  if (workspace.classList.contains('show-primary')) toggleSidebar(false);
+  else if (compact.matches && workspace.classList.contains('show-detail')) backToList();
 });
 
 function recipeRow(recipe) {
   const item = element('li');
   item.dataset.testid = 'recipe-row';
-  const edit = element('button');
+  const edit = element('button', 'ui-list-row');
   edit.type = 'button';
   edit.dataset.testid = 'edit-recipe';
   edit.setAttribute('aria-label', 'Edit ' + recipe.name);

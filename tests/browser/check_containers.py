@@ -57,7 +57,7 @@ def wait_for_app(page):
     # The runtime imports Fleet and then attaches the app's event handlers.
     page.wait_for_function("""() => {
         const workspace = document.querySelector("#workspace");
-        return workspace?.dataset.sidebar !== undefined && !workspace.inert;
+        return workspace && !workspace.inert;
     }""")
 
 
