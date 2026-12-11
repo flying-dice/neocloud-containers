@@ -48,3 +48,13 @@ jobs:
         run: |
           "$RUNNER_TEMP/containers-browser/bin/python" tests/browser/check_containers.py --browser "${{ matrix.browser }}" \
             --public-dir "$RUNNER_TEMP/containers-release/public"
+
+  native-proof:
+    uses: flying-dice/neocloud-apps/.github/workflows/native-workspace-proof.yml@b2550aa162dd5ff9808798646a0b1c8bde6ba16e
+    with:
+      prototype: requirements/prototype/Containers.swift
+      artifact-prefix: containers
+      first-case: details
+      first-keys: 'place:all,search:nginx,select:shop-web-1,details'
+      second-case: logs
+      second-keys: 'place:all,search:nginx,select:shop-web-1'
