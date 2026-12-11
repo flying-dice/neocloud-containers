@@ -20,7 +20,7 @@
   <ui-window draws-system-chrome="false" tint-color="var(--accent)">
     <main id="workspace" class="ui-workspace" inert data-testid="workspace" data-section="containers">
       <aside id="sidebar" class="sidebar ui-workspace-primary ui-workspace-pane" aria-label="Containers sidebar" data-testid="sidebar">
-        <header><strong><ui-image-view image="cube" aria-hidden="true"></ui-image-view> Containers</strong><button type="button" id="sidebar-close" class="ui-toolbar-icon ui-toolbar-icon--glass ui-workspace-primary-back ui-workspace-compact-toggle" aria-label="Close sidebar" data-testid="sidebar-close"><ui-image-view image="caret-left" aria-hidden="true"></ui-image-view></button></header>
+        <header><strong id="sidebar-title" role="heading" aria-level="2" tabindex="-1" data-testid="sidebar-title"><ui-image-view image="cube" aria-hidden="true"></ui-image-view> Containers</strong><button type="button" id="sidebar-close" class="ui-toolbar-icon ui-toolbar-icon--glass ui-workspace-primary-back ui-workspace-compact-toggle" aria-label="Close sidebar" data-testid="sidebar-close"><ui-image-view image="caret-left" aria-hidden="true"></ui-image-view></button></header>
         <nav aria-label="Sections">
           <button type="button" class="ui-list-row ui-list-row--sidebar" data-section="containers" data-testid="nav-containers" aria-current="page"><ui-image-view image="archive" aria-hidden="true"></ui-image-view> All Containers <span id="nav-count"></span></button>
           <button type="button" class="ui-list-row ui-list-row--sidebar" data-section="images" data-testid="nav-images"><ui-image-view image="cube" aria-hidden="true"></ui-image-view> Images</button>

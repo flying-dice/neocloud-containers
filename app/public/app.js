@@ -1,4 +1,4 @@
-import './uikit.js';
+import { observeWorkspaceBreakpointFocus } from './uikit.js';
 
 const get = (id) => document.getElementById(id);
 const workspace = get('workspace');
@@ -98,9 +98,19 @@ function showSection(section) {
 get('sidebar-toggle').addEventListener('click', () => toggleSidebar(true));
 get('sidebar-close').addEventListener('click', () => toggleSidebar(false));
 get('scrim').addEventListener('click', () => toggleSidebar(false));
-wide.addEventListener('change', () => toggleSidebar(false, false));
-compact.addEventListener('change', () => {
-  if (workspace.classList.contains('show-primary')) toggleSidebar(false);
+observeWorkspaceBreakpointFocus(workspace, {
+  breakpoints: [wide, compact],
+  onChange(breakpoint) {
+    if (breakpoint === wide || workspace.classList.contains('show-primary')) toggleSidebar(false, false);
+  },
+  fallback(previousFocus) {
+    const compactDetail = compact.matches && workspace.classList.contains('show-detail');
+    if (previousFocus === get('sidebar-toggle') || get('sidebar').contains(previousFocus)) {
+      if (wide.matches) return get('sidebar-title');
+      if (!compactDetail) return get('sidebar-toggle');
+    }
+    return get(compactDetail || previousFocus === get('back') ? 'inspector-title' : 'inventory-title');
+  },
 });
 for (const button of sectionButtons) button.addEventListener('click', () => showSection(button.dataset.section));
 toggleSidebar(false, false);
