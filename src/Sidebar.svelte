@@ -1,5 +1,4 @@
 <script>
-  import IconTile from './IconTile.svelte';
   import { app, can, choose, containers, dockerPlace, placeCount, places, scopeLabel, setPrimaryOpen, stacks } from './containers.svelte.js';
   import { openConnect } from './docker-sheets.svelte.js';
 </script>
@@ -22,10 +21,10 @@
       type="button" aria-label="Close sidebar" data-testid="sidebar-close" onclick={() => setPrimaryOpen(false)}>
       <ui-image-view image="chevron.backward" point-size="17" symbol-weight="semibold" aria-hidden="true"></ui-image-view>
     </button>
-    <IconTile symbol="cube.fill" />
+    <ui-icon-tile image="cube.fill"></ui-icon-tile>
     <h2 id="sidebar-title" class="ui-title-bar-title ui-title-bar-title--inline" tabindex="-1" data-testid="sidebar-title">Containers</h2>
   </header>
-  <nav class="ui-workspace-scroll places" aria-label="Sections">
+  <nav class="ui-workspace-scroll ui-sidebar-content places" aria-label="Sections">
     <ul class="ui-list ui-list--spaced">
       {@render place('containers', 'All Containers', 'tray', app.rows ? containers().length : '',
         app.section === 'containers' && !app.stack, () => choose('containers'), 'nav-containers')}

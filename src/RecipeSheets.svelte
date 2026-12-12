@@ -16,7 +16,7 @@
     </div>
     <div class="ui-section">
       <label class="ui-section-header" for="dockerfile">Dockerfile</label>
-      <textarea id="dockerfile" class="dockerfile" data-testid="recipe-dockerfile" name="dockerfile" required autocapitalize="none"
+      <textarea id="dockerfile" class="ui-mono" data-testid="recipe-dockerfile" name="dockerfile" required autocapitalize="none"
         spellcheck="false" rows="8" aria-describedby="dockerfile-error" aria-invalid={!!recipes.errors.dockerfile} disabled={recipes.busy}
         bind:value={recipes.dockerfile} oninput={edited}></textarea>
       {#if recipes.errors.dockerfile}

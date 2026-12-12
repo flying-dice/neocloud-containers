@@ -1,6 +1,5 @@
 <script>
   import { UIMenu, UIMenuAction } from '../node_modules/uikit-lit/dist/foundation/menu.js';
-  import IconTile from './IconTile.svelte';
   import { app, can, lifecycle, perform, sectionLabel, setView, showList } from './containers.svelte.js';
   import { facts, isUp, logLine, look, stackOf, stackTitle } from './container.js';
 
@@ -32,7 +31,7 @@
         shows-menu-as-primary-action menu={moreMenu(record)} disabled={busy} data-testid="detail-more"></ui-button>
     {/if}
   </header>
-  <div class="ui-workspace-scroll detail">
+  <div class="ui-workspace-scroll ui-detail-stack">
     {#if !record}
       <ui-content-unavailable-view layout="compact" heading-level="3" data-testid="inspect-status" role="status"
         configuration={app.selection && app.detailStatus === 'Loading container…' ? 'loading' : 'empty'} image="cube"
@@ -41,11 +40,11 @@
     {:else}
       {@const { label, tone, badge } = look(record)}
       {@const stack = stackOf(record)}
-      <header class="container-heading">
-        <IconTile symbol="cube.fill" size={28} />
+      <header class="ui-inspector-header">
+        <ui-icon-tile image="cube.fill" point-size="28"></ui-icon-tile>
         <div class="ui-list-content">
-          <h3 class="container-name">{record.name}</h3>
-          <p class="ui-list-footnote ui-list-secondary image"><span>{record.image || 'Image unavailable'}</span></p>
+          <h3 class="ui-inspector-header-title">{record.name}</h3>
+          <p class="ui-list-footnote ui-list-secondary ui-mono"><span>{record.image || 'Image unavailable'}</span></p>
           {#if stack}
             <p class="ui-list-footnote ui-list-secondary" data-testid="detail-stack">
               <ui-image-view image="square.stack.3d.up" point-size="12" tint-color="currentColor" aria-hidden="true"></ui-image-view>
@@ -107,7 +106,7 @@
           <p class="ui-section-footer" data-testid="logs-unavailable">Logs are unavailable with this Docker provider.</p>
         {/if}
       {:else}
-        <div class="details" data-testid="container-details">
+        <div class="ui-detail-stack details" data-testid="container-details">
           {#each facts(record) as [title, rows] (title)}
             <section class="ui-section" aria-label={title}>
               <h4 class="ui-section-header">{title}</h4>

@@ -1,5 +1,4 @@
 <script>
-  import IconTile from './IconTile.svelte';
   import {
     app, can, dockerPlace, lifecycle, open, places, refresh, search, sectionLabel, setPrimaryOpen, showsContainers, summary, toggle, visible,
   } from './containers.svelte.js';
@@ -65,13 +64,15 @@
         </ui-content-unavailable-view>
       </div>
     {:else}
-      <ui-search-text-field class="search" appearance="grouped" placeholder="Find a container" accessibility-label="Find a container"
-        clear-button-mode="whileEditing" maxlength="200" text={app.query} data-testid="container-search"
-        oneditingChanged={event => search(event.detail.text)}></ui-search-text-field>
-      <div class="ui-workspace-scroll readings">
-        <p class="caption ui-list-secondary" role="status" data-testid="docker-status">{summary()}</p>
+      <div class="ui-list-header">
+        <ui-search-text-field appearance="grouped" placeholder="Find a container" accessibility-label="Find a container"
+          clear-button-mode="whileEditing" maxlength="200" text={app.query} data-testid="container-search"
+          oneditingChanged={event => search(event.detail.text)}></ui-search-text-field>
+      </div>
+      <div class="ui-workspace-scroll ui-list-stack">
+        <p class="ui-section-footer" role="status" data-testid="docker-status">{summary()}</p>
         {#if rows.length}
-          <ul class="ui-list ui-list--grouped ui-list--grouped-media" aria-label="Containers" data-testid="container-list">
+          <ul class="ui-list ui-list--grouped ui-list--grouped-media containers" aria-label="Containers" data-testid="container-list">
             {#each rows as record (record.id)}
               {@const { label, tone, badge } = look(record)}
               {@const line = detailLine(record)}
@@ -79,7 +80,7 @@
                 <button id={'row-' + record.id} class="ui-list-row ui-list-row--media" type="button"
                   aria-current={!app.compact && record.id === app.selection} data-testid="container-row" data-container={record.id}
                   onclick={() => open(record.id)}>
-                  <IconTile symbol="cube" />
+                  <ui-icon-tile image="cube"></ui-icon-tile>
                   <span class="ui-list-content">
                     <span class="ui-list-headline">
                       <span class="ui-list-title">{record.name}</span>
@@ -89,14 +90,14 @@
                         </span>
                       {/if}
                     </span>
-                    <span class="ui-list-footnote ui-list-secondary image"><span>{record.image || 'Image unavailable'}</span></span>
+                    <span class="ui-list-footnote ui-list-secondary ui-mono"><span>{record.image || 'Image unavailable'}</span></span>
                     {#if !app.compact}
                       <span class="ui-list-footnote ui-list-state" data-tone={tone}>
                         <ui-image-view image={badge} point-size="12" tint-color="currentColor" aria-hidden="true"></ui-image-view>
                         <span>{label}</span>
                       </span>
                     {/if}
-                    {#if line}<span class="ui-list-footnote ui-list-secondary"><span>{line}</span></span>{/if}
+                    {#if line}<span class="ui-list-subtitle ui-list-secondary">{line}</span>{/if}
                   </span>
                   <ui-image-view class="ui-list-accessory ui-list-chevron ui-workspace-compact-accessory" image="chevron.forward"
                     point-size="13" symbol-weight="semibold" tint-color="currentColor" aria-hidden="true"></ui-image-view>
@@ -126,8 +127,8 @@
       </div>
     {/if}
   {:else if app.section === 'recipes'}
-    <div class="ui-workspace-scroll readings">
-      <p class="caption ui-list-secondary" role="status" data-testid="recipe-status">
+    <div class="ui-workspace-scroll ui-list-stack">
+      <p class="ui-section-footer" role="status" data-testid="recipe-status">
         <span>{recipes.status}</span>
         {#if recipes.failed}
           <button class="ui-toolbar-back" type="button" data-testid="retry-recipes" onclick={() => reloadRecipes()}>Retry</button>
@@ -139,7 +140,7 @@
             <li data-testid="recipe-row">
               <button class="ui-list-row ui-list-row--media" type="button" aria-label={'Edit ' + recipe.name} data-testid="edit-recipe"
                 onclick={event => editRecipe(recipe, event.currentTarget)}>
-                <IconTile symbol="doc.text" />
+                <ui-icon-tile image="doc.text"></ui-icon-tile>
                 <span class="ui-list-content"><span class="ui-list-title">{recipe.name}</span>
                   <span class="ui-list-footnote ui-list-secondary"><span>Image recipe</span></span></span>
                 <ui-image-view class="ui-list-accessory ui-list-chevron" image="chevron.forward" point-size="13" symbol-weight="semibold"
@@ -151,15 +152,15 @@
       {/if}
     </div>
   {:else if can(app.section)}
-    <div class="ui-workspace-scroll readings">
+    <div class="ui-workspace-scroll ui-list-stack">
       {#if app.resources}
-        <p class="caption ui-list-secondary" role="status" data-testid="resource-status">
+        <p class="ui-section-footer" role="status" data-testid="resource-status">
           {app.resources.length} {app.resources.length === 1 ? place.label.slice(0, -1).toLocaleLowerCase() : place.label.toLocaleLowerCase()}
         </p>
         <ul class="ui-list ui-list--grouped ui-list--grouped-media" aria-label={place.label} data-testid="resource-list">
           {#each app.resources as item (item.id ?? item.name)}
             <li class="ui-list-row ui-list-row--media">
-              <IconTile symbol={place.symbol} />
+              <ui-icon-tile image={place.symbol}></ui-icon-tile>
               <span class="ui-list-content"><span class="ui-list-title">{item.name}</span>
                 {#if item.summary}<span class="ui-list-footnote ui-list-secondary"><span>{item.summary}</span></span>{/if}</span>
             </li>

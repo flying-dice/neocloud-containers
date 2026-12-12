@@ -1,53 +1,60 @@
-/* What the approved Containers card has of its own (neocloud-apps/design/2026-12-03-migration-review/09-containers.png).
-   The accent is the window's tint-color (App.svelte); everything else is the kit's. */
+/* What the approved Containers card has of its own (neocloud-apps/design/2026-12-03-migration-review/09-containers.png):
+   kit hooks set to the card's measurements, and where the app places its parts. The accent is the window's tint-color
+   (App.svelte); everything else is the kit's. */
 
-/* The card's dividers: about 222 and 574 at 1032 wide, 320 for the list beside the overlay sidebar. */
+/* The card's dividers: about 222 and 574 at 1032 wide, 320 for the list beside the overlay sidebar; the phone's Back 8 in */
 .ui-workspace {
   --ui-workspace-primary-width: clamp(196px, 21.5vw, 280px);
   --ui-workspace-list-width: clamp(280px, 34.1vw, 360px);
   --ui-workspace-medium-list-width: 320px;
+  --ui-workspace-detail-back-inset: 8px;
 }
 
-/* Sidebar: places 12 in from the pane, Compose Stacks under its own heading, a rule before the resources,
-   the Docker in use at the foot */
-.places { display: grid; align-content: start; gap: 12px; padding: 4px 12px 12px; }
-.stacks .ui-section-header { padding-inline: 4px; font-size: 13px; }
+/* The iPad card's heads: the sidebar's bar 72 tall (the tile and title centred 36 down, the rows 4 under it); the
+   list's section 7 under the large title and the search 13 under that, the caption 12 under the search and 11 over the
+   rows; the inspector's title 5.5 lower than the list's, its header 14.5 under the bar */
+@media (width >= 700px) {
+  .ui-workspace-primary { --ui-title-bar-height: 72px; }
+  .place-bar { padding-block: 7px 13px; }
+  .ui-workspace-list { --ui-list-header-padding: 0 16px 12px; --ui-list-stack-gap: 11px; }
+  .ui-workspace-detail { --ui-title-bar-large-title-offset: 19.5px; --ui-detail-stack-padding: 14.5px 16px 24px; }
+}
+
+/* Sidebar: its 44 pt rows 56 apart, the groups 12 apart, Compose Stacks in footnote type 4 in, a rule before the resources, the Docker in use
+   at the foot */
+.places { display: grid; align-content: start; gap: 12px; --ui-list-spaced-gap: 12px; }
+.stacks { --ui-section-header-inset: 4px; --ui-section-header-font-size: 13px; }
 .resources { padding-block-start: 12px; border-block-start: 1px solid var(--ui-list-separator); }
 .docker { padding: 12px 16px 4px; }
 
-/* List: the section under the title with the Docker in use beside it on phones; 32 pt container tiles;
-   search, summary and list 16 in */
+/* List: the section under the title with the Docker in use beside it on phones; 32 pt tiles; the container rows 92 pt
+   on the iPad and 78 on the iPhone, their status and ports wrapping in footnote type */
 .place-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-inline: 16px; }
-.ui-list-row--media .ui-list-icon-tile { --ui-icon-tile-size: 32px; }
-.search { display: flex; margin: 0 16px 8px; }
-.readings { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; padding: 0 16px 24px; }
-.caption { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
-.image { font-family: var(--fleet-font-family-mono); }
+.ui-workspace-list { --ui-icon-tile-size: 32px; }
+.containers {
+  --ui-list-media-row-padding: 5px 16px;
+  --ui-list-subtitle-font-size: 13px; --ui-list-subtitle-line-height: 18px;
+}
+@media (width < 700px) {
+  .containers { --ui-list-media-row-padding: 7px 16px; }
+}
 
 /* A container row: the run switch at its trailing edge, centred, outside the row's button */
 .container { position: relative; }
 .container:has(.run) > .ui-list-row { padding-inline-end: 83px; }
 .run { position: absolute; inset-inline-end: 16px; top: 50%; translate: 0 -50%; }
 
-/* Inspector: the 54 pt tile, name, image and stack with the state pill at the top right; groups 16 apart;
-   Recent output with Live at its end */
-.ui-workspace-detail-back { margin-inline-start: 8px; }
-.detail { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; padding: 4px 16px 24px; }
-.details { display: grid; gap: 16px; }
-.container-heading { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
-.container-heading .ui-list-icon-tile { --ui-icon-tile-size: 54px; --ui-icon-tile-radius: 14px; }
-.container-name { font: var(--fleet-font-title3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Inspector: the 54 pt tile with 14 pt corners; groups 19 apart; the log's 23.5 pt lines 8 in from its island's top and
+   bottom and 12 from its sides; the Details groups in one column, Recent output with Live at its end */
+.ui-workspace-detail {
+  --ui-inspector-tile-size: 54px; --ui-inspector-tile-radius: 14px; --ui-detail-stack-gap: 19px;
+  --ui-console-font: 400 13px/23.5px var(--fleet-font-family-mono); --ui-console-padding: 8px 12px;
+}
+.details { --ui-detail-stack-padding: 0px; }
 .logs-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
-/* Sheets: groups 16 apart; Cancel, the centred title and the confirm action pinned to the top as in the prototype's
-   forms; fields filling their row after one column of keys; the New Container form as wide as the prototype's */
-.sheet-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.sheet-bar { position: sticky; top: -16px; z-index: 1; margin: -16px -16px 0; background: var(--ui-sheet-surface); }
-.sheet-title { text-align: center; }
-.sheet-form .ui-list-key { width: 8.5em; }
-.field { flex: 1; min-width: 0; }
-.sheet-form .ui-list-row ui-segmented-control { width: 180px; }
+/* Sheets: groups 16 apart, keys in one column, the New Container form as wide as the prototype's, and the form sheets
+   on the grouped canvas so their islands show */
+.sheet-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; --ui-list-key-width: 8.5em; }
 .create { --ui-sheet-max-width: 600px; }
-/* The prototype's form sheets sit on the grouped canvas, so their islands show */
 .grouped-sheet { --ui-sheet-surface: var(--fleet-background-grouped); }
-.dockerfile { font: var(--fleet-font-mono-small); }

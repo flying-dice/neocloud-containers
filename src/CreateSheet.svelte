@@ -24,7 +24,7 @@
 {#snippet field(key, label, value, set, { placeholder = 'Optional', secure = false, testid = 'create-' + key } = {})}
   <li class="ui-list-row ui-list-row--value">
     <span class="ui-list-key">{label}</span>
-    <ui-text-field class="field" text={value} {placeholder} accessibility-label={label} textColor={result.fields.has(key) ? red : null}
+    <ui-text-field text={value} {placeholder} accessibility-label={label} textColor={result.fields.has(key) ? red : null}
       isSecureTextEntry={secure} autocapitalization-type="none" autocorrection-type="no" spell-checking-type="no" data-testid={testid}
       disabled={sheets.creating} oneditingChanged={event => set(event.detail.text)}></ui-text-field>
   </li>
@@ -49,14 +49,16 @@
 <dialog class="ui-sheet ui-sheet--form grouped-sheet create" id="create" aria-labelledby="create-title" data-testid="create-sheet"
   oncancel={cancelled} onclose={createClosed}>
   <form class="ui-sheet-form sheet-form" novalidate onsubmit={event => { event.preventDefault(); void create(); }}>
-    <header class="ui-title-bar sheet-bar">
+    <header class="ui-title-bar ui-title-bar--centered ui-sheet-header">
       <button class="ui-toolbar-back" type="button" disabled={sheets.creating} data-testid="create-cancel" onclick={dismissCreate}>Cancel</button>
-      <h2 id="create-title" class="ui-title-bar-title ui-title-bar-title--inline sheet-title">New Container</h2>
-      {#if sheets.creating}
-        <ui-activity-indicator-view indicator-style="medium" data-testid="create-busy"></ui-activity-indicator-view>
-      {:else}
-        <button class="ui-toolbar-back" type="submit" disabled={!result.ready} data-testid="create-submit"><strong>Create</strong></button>
-      {/if}
+      <h2 id="create-title" class="ui-title-bar-title">New Container</h2>
+      <div class="ui-title-bar-actions">
+        {#if sheets.creating}
+          <ui-activity-indicator-view indicator-style="medium" data-testid="create-busy"></ui-activity-indicator-view>
+        {:else}
+          <button class="ui-toolbar-back" type="submit" disabled={!result.ready} data-testid="create-submit"><strong>Create</strong></button>
+        {/if}
+      </div>
     </header>
     {#if sheets.banner}<p class="ui-section-footer ui-section-footer--error" role="alert" data-testid="create-banner">{sheets.banner}</p>{/if}
 
