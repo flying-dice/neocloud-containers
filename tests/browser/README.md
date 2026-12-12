@@ -4,7 +4,12 @@ The suite serves the extracted release's public files at NeoCloud's app mount an
 exercises them in Chromium and WebKit. The loopback API fixture follows the
 qualified scoped provider's health, list and inspect responses. It also serves
 recipe data and the API's duplicate-name response so the browser's draft and
-error behavior can be verified. The Docker-backed node acceptance uses the real
+error behavior can be verified. One case serves the approved card's containers
+from a fixture provider that also reports Compose labels, logs, image, volume and
+network inventory, starts, stops, restarts and creates containers and keeps a
+chosen Docker address (`ContainersAPI(capable=True)`), so the states blocked on the platform (NEOC-615)
+are built and checked before the qualified provider offers them. The qualified
+provider reports only `list` and `inspect`. The Docker-backed node acceptance uses the real
 provider and Postgres independently.
 
 Build and extract the release before starting the browser check.

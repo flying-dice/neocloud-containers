@@ -1,0 +1,53 @@
+/* What the approved Containers card has of its own (neocloud-apps/design/2026-12-03-migration-review/09-containers.png).
+   The accent is the window's tint-color (App.svelte); everything else is the kit's. */
+
+/* The card's dividers: about 222 and 574 at 1032 wide, 320 for the list beside the overlay sidebar. */
+.ui-workspace {
+  --ui-workspace-primary-width: clamp(196px, 21.5vw, 280px);
+  --ui-workspace-list-width: clamp(280px, 34.1vw, 360px);
+  --ui-workspace-medium-list-width: 320px;
+}
+
+/* Sidebar: places 12 in from the pane, Compose Stacks under its own heading, a rule before the resources,
+   the Docker in use at the foot */
+.places { display: grid; align-content: start; gap: 12px; padding: 4px 12px 12px; }
+.stacks .ui-section-header { padding-inline: 4px; font-size: 13px; }
+.resources { padding-block-start: 12px; border-block-start: 1px solid var(--ui-list-separator); }
+.docker { padding: 12px 16px 4px; }
+
+/* List: the section under the title with the Docker in use beside it on phones; 32 pt container tiles;
+   search, summary and list 16 in */
+.place-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-inline: 16px; }
+.ui-list-row--media .ui-list-icon-tile { --ui-icon-tile-size: 32px; }
+.search { display: flex; margin: 0 16px 8px; }
+.readings { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; padding: 0 16px 24px; }
+.caption { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
+.image { font-family: var(--fleet-font-family-mono); }
+
+/* A container row: the run switch at its trailing edge, centred, outside the row's button */
+.container { position: relative; }
+.container:has(.run) > .ui-list-row { padding-inline-end: 83px; }
+.run { position: absolute; inset-inline-end: 16px; top: 50%; translate: 0 -50%; }
+
+/* Inspector: the 54 pt tile, name, image and stack with the state pill at the top right; groups 16 apart;
+   Recent output with Live at its end */
+.ui-workspace-detail-back { margin-inline-start: 8px; }
+.detail { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; padding: 4px 16px 24px; }
+.details { display: grid; gap: 16px; }
+.container-heading { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.container-heading .ui-list-icon-tile { --ui-icon-tile-size: 54px; --ui-icon-tile-radius: 14px; }
+.container-name { font: var(--fleet-font-title3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logs-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* Sheets: groups 16 apart; Cancel, the centred title and the confirm action pinned to the top as in the prototype's
+   forms; fields filling their row after one column of keys; the New Container form as wide as the prototype's */
+.sheet-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.sheet-bar { position: sticky; top: -16px; z-index: 1; margin: -16px -16px 0; background: var(--ui-sheet-surface); }
+.sheet-title { text-align: center; }
+.sheet-form .ui-list-key { width: 8.5em; }
+.field { flex: 1; min-width: 0; }
+.sheet-form .ui-list-row ui-segmented-control { width: 180px; }
+.create { --ui-sheet-max-width: 600px; }
+/* The prototype's form sheets sit on the grouped canvas, so their islands show */
+.grouped-sheet { --ui-sheet-surface: var(--fleet-background-grouped); }
+.dockerfile { font: var(--fleet-font-mono-small); }

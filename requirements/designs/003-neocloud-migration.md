@@ -16,6 +16,8 @@ Docker discovery and inspection use the alpha-qualified provider, with its fixed
 
 The workspace reads the same redacted Docker scope directly. Recipe changes require a header that cross-origin pages cannot send without CORS permission. The bearer-protected Docker API remains available to existing clients. Recipes continue to use the app's own Postgres schema through NeoCloud SQL and respect existing app grants. Removing a recipe leaves Docker images intact.
 
+The window is built as a Svelte app on the shared Fleet UI Kit. Following the [portfolio decisions of 12 December 2026](https://github.com/flying-dice/neocloud-apps/blob/main/design/2026-12-12-portfolio-decisions.md), the approved card's Compose stacks, Images, Volumes and Networks counts and lists, row switches, Stop, Start and Restart, the live Logs card, New Container with its form and checks (stories 007 and 011) and Choose Another Docker… (story 018) are built against a fixture provider that reports those `operations` (`logs`, `start`, `stop`, `restart`, `create`, `connect`, `images`, `volumes`, `networks`), Compose project labels, Docker's status line and published ports. The qualified provider reports `list` and `inspect` only, so the release keeps the read-only note, the Logs explanation, the unavailable Images, Volumes and Networks views and the operator-configured Docker with its scope, without New Container or the chooser. The live wiring is tracked in [NEOC-615](https://flying-dice.atlassian.net/browse/NEOC-615).
+
 ## Installed app
 
 The installed iPad window shows the scoped inventory and inspector together. On iPhone the inspector opens above the inventory. Both views show Docker data from containers started for the review.

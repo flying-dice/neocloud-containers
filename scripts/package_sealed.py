@@ -17,7 +17,16 @@ HYPER_ASSET = "neoc-hyper-0.1.0-x86_64-unknown-linux-gnu.tar.gz"
 HYPER_SHA256 = "1bb54da5e7732fcd7923b17d533c26acd584360c941a377031ef414850f6811d"
 NATIVE = "native/hyper.so"
 TARGET = "linux_x64"
-ASSETS = ("index.html", "app.css", "app.js", "uikit.js", "uikit.css", "uikit-notices.txt")
+
+
+def public_assets() -> list[str]:
+    """The built Svelte window (`npm run build`): its page, notices and hashed assets, relative to public/."""
+    public = SOURCE / "public"
+    assets = sorted(path.relative_to(public).as_posix() for path in public.rglob("*")
+                    if path.is_file() and not any(part.startswith(".") for part in path.relative_to(public).parts))
+    if "index.html" not in assets or not any(name.startswith("assets/") and name.endswith(".js") for name in assets):
+        raise ValueError("Build the Containers window first (npm run build): app/public has no index.html and module.")
+    return assets
 
 
 def hyper_library(release: Path) -> bytes:
@@ -41,6 +50,7 @@ def build(tag: str, output: Path, neoc: str, release: Path) -> Path:
     if not VERSION_TAG.fullmatch(tag):
         raise ValueError("Use a version tag such as v1.2.3 or v1.2.3-rc.1.")
     version = tag[1:]
+    assets = public_assets()
     library = hyper_library(release)
     digest = hashlib.sha256(library).hexdigest()
     archive_name = f"containers-{version}-{TARGET}.app.ntar"
@@ -52,7 +62,8 @@ def build(tag: str, output: Path, neoc: str, release: Path) -> Path:
         (project / NATIVE).write_bytes(library)
         for filename in ("main.luau", "image_reference.luau", ".luaurc"):
             shutil.copyfile(SOURCE / filename, project / filename)
-        for filename in ASSETS:
+        for filename in assets:
+            (project / "public" / filename).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(SOURCE / "public" / filename, project / "public" / filename)
         manifest = json.loads((SOURCE / "neocloud.json").read_text(encoding="utf-8"))
         source_version = manifest["version"]
@@ -69,7 +80,7 @@ def build(tag: str, output: Path, neoc: str, release: Path) -> Path:
             "--sha256", f"{TARGET}:{NATIVE}={digest}",
         ], check=True)
         with tarfile.open(root / archive_name, "r:*") as archive:
-            required = {NATIVE, "main.luau", "image_reference.luau", "neocloud.json", ".luaurc", *(f"public/{name}" for name in ASSETS)}
+            required = {NATIVE, "main.luau", "image_reference.luau", "neocloud.json", ".luaurc", *(f"public/{name}" for name in assets)}
             if missing := required.difference(archive.getnames()):
                 raise ValueError(f"The sealed Containers archive is missing {', '.join(sorted(missing))}.")
             for name in sorted(required):

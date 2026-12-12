@@ -1,6 +1,6 @@
 # NeoCloud Containers
 
-Containers shows the Docker containers in an operator-approved label scope and displays the details returned by the scoped provider. Use **Refresh** to check the current state. The iPad layout keeps navigation, inventory and inspector in view. Narrow screens have a sidebar button and a back button from the inspector.
+Containers shows the Docker containers in an operator-approved label scope and displays the details returned by the scoped provider. The window reads the scope again every five seconds, and **Refresh** retries when Docker is unavailable. The iPad layout keeps navigation, inventory and inspector in view. Narrow screens have a sidebar button and a back button from the inspector.
 
 Use **Recipes** to create, edit and remove an image name and Dockerfile from the app’s own Postgres schema. Recipe names are unique across equivalent Docker tags. Removing a recipe keeps any images built from it. Recipes are available independently of Docker. Recipe writes require the `X-Workspace-Request: 1` header used by the browser workspace. The qualified Docker provider supports inventory and redacted inspection. Logs, lifecycle controls, Compose grouping, image builds, and image, volume and network inventory are unavailable.
 
@@ -9,14 +9,15 @@ Use **Recipes** to create, edit and remove an image name and Dockerfile from the
 ## Develop
 
 ```sh
-npm ci --ignore-scripts
+npm ci --ignore-scripts --no-audit --no-fund
 npm run build
-npm run check
 python3 -I scripts/check_links.py requirements
 python3 -m unittest discover -s tests
 python3 tests/check_route_access.py
 python3 scripts/package_release.py v0.1.0-dev dist
 ```
+
+The window is a Svelte 5 app (`src/`) on the Fleet UI Kit pinned in `package.json`; `npm run build` writes the release files to `app/public/`, which is not committed. `npm run dev` serves it with Vite; set `CONTAINERS_API_ORIGIN` to an installed node to proxy `/api`.
 
 The launcher opens Containers at `/apps/containers/`. The Docker flow requires a sealed Linux x64 archive, the [qualified Docker provider](https://github.com/flying-dice/neoc/tree/59d90b8590585032c5b8b83df2588ae8779c21ae/spec/neocloud/a7-containers-provider), and an operator grant for the bundled native module `hyper`. The source package can be used for recipes without native support.
 

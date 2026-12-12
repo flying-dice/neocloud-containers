@@ -8,7 +8,7 @@ import re
 from playwright.sync_api import expect, sync_playwright
 
 from fixture import (
-    CODE, CONTAINER_ID, DUPLICATE, IMAGE, MOUNT, NAME, OFFLINE, RECIPE_REFUSAL, WRONG_CODE, ContainersAPI, serve,
+    CODE, CONTAINER_ID, DESIGN_CONTAINERS, DUPLICATE, IMAGE, MOUNT, NAME, OFFLINE, RECIPE_REFUSAL, WRONG_CODE, ContainersAPI, serve,
 )
 
 
@@ -66,20 +66,39 @@ def open_app(page, url):
     wait_for_app(page)
 
 
+def choose_view(page, name, touch):
+    """Logs and Details are the Kit's segmented control: its tabs are drawn 26 high, as on the card, and 44 or more wide."""
+    tab = page.get_by_test_id("inspector-views").get_by_role("tab", name=name)
+    expect(tab).to_be_visible()
+    if touch:
+        bounds = tab.bounding_box()
+        assert bounds["height"] >= 24 and bounds["width"] >= 44, "Segment is smaller than 44×24"
+        tab.tap()
+    else:
+        tab.focus()
+        tab.press("Enter")
+    expect(tab).to_have_attribute("aria-selected", "true")
+
+
 def inspect(page, touch=False):
     activate(row(page), touch)
     expect(page.get_by_test_id("container-details")).to_contain_text(re.compile("Restart policy", re.I))
     expect(page.get_by_text(IMAGE, exact=True).last).to_be_visible()
-    activate(page.get_by_test_id("inspect-logs"), touch)
+    expect(page.get_by_test_id("read-only-note")).to_contain_text(UNAVAILABLE)
+    choose_view(page, "Logs", touch)
     expect(page.get_by_test_id("logs-unavailable")).to_contain_text(UNAVAILABLE)
     expect(page.get_by_test_id("logs-unavailable")).to_be_visible()
-    activate(page.get_by_test_id("inspect-details"), touch)
+    choose_view(page, "Details", touch)
 
 
 def inventory_access(page, url, api):
     open_app(page, url)
     expect(row(page)).to_be_visible()
     expect(page.get_by_test_id("access-code")).to_have_count(0)
+    # The qualified provider neither creates containers nor changes Docker: the operator-configured state.
+    expect(page.get_by_test_id("new-container")).to_have_count(0)
+    expect(page.get_by_test_id("choose-docker")).to_have_count(0)
+    expect(page.get_by_test_id("docker")).to_contain_text("Scoped to browser")
     expect(button(page, "Lock Docker")).to_have_count(0)
     expect(row(page)).to_contain_text("Running", ignore_case=True)
     expect(row(page)).to_contain_text(IMAGE)
@@ -122,7 +141,7 @@ def retry(page):
 
 
 def navigate(page, name, touch=False):
-    target = button(page, name)
+    target = page.get_by_test_id("nav-" + name.lower())
     if not target.is_visible():
         activate(page.get_by_test_id("sidebar-toggle"), touch)
     activate(target, touch)
@@ -131,13 +150,14 @@ def navigate(page, name, touch=False):
 def browse(page, url, api, *, touch, wide):
     open_app(page, url + "/")
     expect(row(page)).to_be_visible()
-    search = page.get_by_label("Find a container")
+    search = page.get_by_test_id("container-search").locator("input")
     search.fill("filter-that-matches-nothing")
     expect(row(page)).to_have_count(0)
     search.fill("LONGSEGMENT")
     expect(row(page)).to_be_visible()
     inspect(page, touch)
-    assert api.requests[-1] == ("GET", f"/api/workspace/containers/{CONTAINER_ID}", False, False)
+    # The window reads the scope live, so a poll may follow the inspection.
+    assert ("GET", f"/api/workspace/containers/{CONTAINER_ID}", False, False) in api.requests
     assert_no_overflow(page)
     if wide:
         expect(row(page)).to_be_visible()
@@ -241,8 +261,161 @@ def recipe_write_refusal(page, url, api):
     assert not api.recipes
 
 
+def card_fixture(page, url, api):
+    """Provider-blocked states (NEOC-615) built against the fixture provider serving the approved card's data."""
+    open_app(page, url + "/")
+    expect(page.get_by_test_id("docker-status")).to_have_text("7 containers · 4 running")
+    for testid, count in (("nav-containers", "7"), ("nav-stack-observability", "2"), ("nav-stack-workspace", "4"),
+                          ("nav-images", "8"), ("nav-volumes", "5"), ("nav-networks", "3"), ("nav-recipes", "2")):
+        expect(page.get_by_test_id(testid)).to_contain_text(count)
+    expect(page.get_by_test_id("sidebar")).to_contain_text("Compose Stacks")
+    gateway = page.get_by_test_id("container-row").filter(has_text="app-gateway")
+    expect(gateway).to_contain_text("Up 6 hours · 8443 → 443/tcp")
+    activate(gateway, False)
+    expect(page.get_by_test_id("inspector-views").get_by_role("tab", name="Logs")).to_have_attribute("aria-selected", "true")
+    logs = page.get_by_test_id("logs")
+    expect(logs).to_contain_text("09:48:43 WARN Retrying upstream connection")
+    expect(page.get_by_test_id("logs-live")).to_be_visible()
+    expect(page.get_by_test_id("detail-stack")).to_have_text("Workspace")
+    expect(page.get_by_test_id("read-only-note")).to_have_count(0)
+    warn = logs.get_by_text("WARN", exact=True)
+    assert warn.evaluate("element => getComputedStyle(element).color") != logs.evaluate("element => getComputedStyle(element).color")
+    stop = page.get_by_test_id("action-toggle")
+    expect(stop).to_have_text("Stop")
+    activate(stop, False)
+    expect(page.get_by_test_id("detail-state")).to_contain_text("Stopped")
+    expect(stop).to_have_text("Start")
+    expect(page.get_by_test_id("action-restart")).to_be_disabled()
+    expect(page.get_by_test_id("logs-live")).to_have_count(0)
+    expect(page.get_by_test_id("docker-status")).to_have_text("7 containers · 3 running")
+    activate(stop, False)
+    expect(page.get_by_test_id("detail-state")).to_contain_text("Running")
+    activate(page.get_by_test_id("action-restart"), False)
+    expect(gateway).to_contain_text("Up Less than a second")
+    metrics = page.get_by_test_id("container-row").filter(has_text="metrics")
+    switch = page.locator("li", has=metrics).get_by_test_id("row-switch")
+    expect(switch).to_have_attribute("aria-checked", "false")
+    switch.click()
+    expect(metrics).to_contain_text("Running")
+    expect(switch).to_have_attribute("aria-checked", "true")
+    activate(page.get_by_test_id("nav-stack-observability"), False)
+    expect(page.get_by_test_id("container-row")).to_have_count(2)
+    expect(page.get_by_test_id("section-label")).to_have_text("Observability")
+    activate(page.get_by_test_id("nav-images"), False)
+    expect(page.get_by_test_id("resource-list").locator("li")).to_have_count(8)
+    expect(page.get_by_test_id("resource-list")).to_contain_text("caddy:2.9")
+    activate(page.get_by_test_id("nav-recipes"), False)
+    expect(page.get_by_test_id("recipe-row")).to_have_count(2)
+    gateway_id = next(row["id"] for row in DESIGN_CONTAINERS if row["name"] == "app-gateway")
+    metrics_id = next(row["id"] for row in DESIGN_CONTAINERS if row["name"] == "metrics")
+    changes = [(method, path) for method, path, _, _ in api.requests if method != "GET"]
+    assert changes == [("POST", f"/api/workspace/containers/{gateway_id}/stop"), ("POST", f"/api/workspace/containers/{gateway_id}/start"),
+                       ("POST", f"/api/workspace/containers/{gateway_id}/restart"), ("POST", f"/api/workspace/containers/{metrics_id}/start")], changes
+
+
+def field(page, testid):
+    return page.get_by_test_id(testid).locator("input")
+
+
+def create_container(page, url, api):
+    """New Container (stories 007, 011) against the fixture provider: field checks, a Docker refusal, then the new row."""
+    open_app(page, url + "/")
+    expect(page.get_by_test_id("docker-status")).to_have_text("7 containers · 4 running")
+    activate(page.get_by_test_id("new-container"), False)
+    sheet = page.get_by_test_id("create-sheet")
+    expect(sheet).to_be_visible()
+    submit = page.get_by_test_id("create-submit")
+    expect(submit).to_be_disabled()
+    expect(page.get_by_test_id("create-error-image")).to_have_count(0)
+    field(page, "create-image").fill("Nginx 1.27")
+    expect(page.get_by_test_id("create-error-image")).to_contain_text("isn’t an image name Docker accepts")
+    expect(submit).to_be_disabled()
+    field(page, "create-image").fill("nginx:1.29")
+    field(page, "create-name").fill("app-gateway")
+    expect(page.get_by_test_id("create-error-name")).to_contain_text("“app-gateway” already exists")
+    field(page, "create-name").fill("w")
+    expect(page.get_by_test_id("create-error-name")).to_contain_text("at least 2 characters")
+    field(page, "create-name").fill("web")
+    field(page, "create-command").fill("sh -c 'echo hi")
+    expect(page.get_by_test_id("create-error-command")).to_have_text("The command has an opening quote with no closing quote.")
+    expect(submit).to_be_disabled()
+    field(page, "create-command").fill("nginx -g 'daemon off;'")
+    page.get_by_test_id("create-add-env").click()
+    field(page, "create-env-0-name").fill("NGINX_HOST")
+    field(page, "create-env-0-value").fill("example.test")
+    expect(field(page, "create-env-0-value")).to_have_attribute("type", "password")
+    page.get_by_test_id("create-show-values").click()
+    expect(field(page, "create-env-0-value")).to_have_attribute("type", "text")
+    page.get_by_test_id("create-add-ports").click()
+    page.get_by_test_id("create-add-ports").click()
+    field(page, "create-ports-0-host").fill("8443")
+    field(page, "create-ports-0-container").fill("80")
+    field(page, "create-ports-1-host").fill("8443")
+    field(page, "create-ports-1-container").fill("81")
+    expect(page.get_by_test_id("create-error-ports")).to_have_text("Port 2 of 2: host port 8443/tcp is already used by port 1.")
+    page.get_by_role("button", name="Remove port 2").click()
+    page.get_by_test_id("create-add-labels").click()
+    expect(submit).to_be_enabled()
+    submit.click()
+    banner = page.get_by_test_id("create-banner")
+    expect(banner).to_have_text("Couldn’t create “web”: Bind for 0.0.0.0:8443 failed: port is already allocated")
+    expect(field(page, "create-name")).to_have_value("web")
+    field(page, "create-ports-0-host").fill("8081")
+    submit.click()
+    expect(sheet).to_be_hidden()
+    web = page.get_by_test_id("container-row").filter(has=page.locator(".ui-list-title").get_by_text("web", exact=True))
+    expect(web).to_contain_text("8081 → 80/tcp")
+    expect(web).to_have_attribute("aria-current", "true")
+    expect(page.get_by_test_id("inspector")).to_contain_text("nginx:1.29")
+    expect(page.get_by_test_id("docker-status")).to_have_text("8 containers · 5 running")
+    assert api.created[-1] == {
+        "image": "nginx:1.29", "name": "web", "command": ["nginx", "-g", "daemon off;"], "env": ["NGINX_HOST=example.test"],
+        "ports": [{"host_port": 8081, "container_port": 80, "protocol": "tcp"}], "publish_all": False, "mounts": [],
+        "network": "bridge", "restart_policy": {"name": "no"}, "labels": {}, "start": True,
+    }, api.created[-1]
+    assert len(api.created) == 2
+
+
+def create_on_phone(page, url, api):
+    """On a phone the card puts New Container in the title bar; an untouched form closes without asking."""
+    open_app(page, url + "/")
+    expect(page.get_by_test_id("docker-place")).to_contain_text("This Node")
+    activate(page.get_by_test_id("new-container"), True)
+    expect(page.get_by_test_id("create-sheet")).to_be_visible()
+    assert page.evaluate("document.getElementById('create').scrollWidth <= document.getElementById('create').clientWidth")
+    activate(page.get_by_test_id("create-cancel"), True)
+    expect(page.get_by_test_id("create-sheet")).to_be_hidden()
+    expect(page.get_by_test_id("new-container")).to_be_focused()
+    assert not api.created
+
+
+def choose_docker(page, url, api):
+    """Choose Another Docker (story 018) against the fixture provider, which keeps the chosen address."""
+    open_app(page, url + "/")
+    in_use = page.get_by_test_id("docker-in-use")
+    expect(in_use).to_have_text("Docker on This Node")
+    choose = page.get_by_test_id("choose-docker")
+    expect(choose).to_have_text("Choose Another Docker…")
+    activate(choose, False)
+    address = field(page, "docker-address")
+    address.fill("http://build-host.example.test")
+    expect(page.get_by_test_id("docker-address-error")).to_have_text("The address is not one Docker can be reached at.")
+    expect(page.get_by_test_id("connect-submit")).to_be_disabled()
+    address.fill("tcp://build-host.example.test:2376")
+    expect(page.get_by_test_id("docker-address-error")).to_have_count(0)
+    page.get_by_test_id("connect-submit").click()
+    expect(page.get_by_test_id("connect-sheet")).to_be_hidden()
+    expect(in_use).to_have_text("Docker on build-host.example.test")
+    assert api.endpoint == "tcp://build-host.example.test:2376"
+    activate(choose, False)
+    expect(address).to_have_value("tcp://build-host.example.test:2376")
+    address.fill("")
+    address.press("Enter")
+    expect(in_use).to_have_text("Docker on This Node")
+
+
 def run_case(browser, public, width, height, theme, touch, check: Callable):
-    api = ContainersAPI()
+    api = ContainersAPI(capable=check in (card_fixture, create_container, create_on_phone, choose_docker))
     context = browser.new_context(viewport={"width": width, "height": height}, color_scheme=theme, has_touch=touch)
     context.set_default_timeout(4000)
     page = context.new_page()
@@ -279,6 +452,12 @@ def main():
     parser.add_argument("--public-dir", type=Path, required=True)
     parser.add_argument("--executable", type=Path)
     args = parser.parse_args()
+    for relative in ("index.html", "notices.txt"):
+        if not (args.public_dir / relative).is_file():
+            parser.error(f"the extracted public directory is missing {relative}")
+    for pattern in ("assets/*.js", "assets/*.css"):
+        if len(list(args.public_dir.glob(pattern))) != 1:
+            parser.error(f"the extracted public directory needs one {pattern}")
     fingerprints = (CODE, WRONG_CODE, NAME, CONTAINER_ID)
     for asset in args.public_dir.rglob("*"):
         if asset.is_file():
@@ -286,6 +465,10 @@ def main():
             assert not any(marker.encode() in data for marker in fingerprints), f"Fixture data found in {asset.name}"
     cases = [
         ("slashless-direct-inventory", 1032, 800, "light", False, inventory_access),
+        ("card-fixture-provider", 1032, 1376, "light", False, card_fixture),
+        ("card-fixture-create-container", 1032, 1376, "light", False, create_container),
+        ("card-fixture-create-on-phone", 393, 852, "dark", True, create_on_phone),
+        ("card-fixture-choose-docker", 1032, 1376, "dark", False, choose_docker),
         ("loading-refusal-recovery", 1032, 800, "dark", False, docker_refusal),
         ("recipe-crud", 1032, 800, "light", False, recipes_crud),
         ("recipe-write-refusal-and-discard", 1032, 800, "light", False, recipe_write_refusal),
