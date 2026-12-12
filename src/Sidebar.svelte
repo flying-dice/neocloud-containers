@@ -24,27 +24,34 @@
     <ui-icon-tile image="cube.fill"></ui-icon-tile>
     <h2 id="sidebar-title" class="ui-title-bar-title ui-title-bar-title--inline" tabindex="-1" data-testid="sidebar-title">Containers</h2>
   </header>
-  <nav class="ui-workspace-scroll ui-sidebar-content places" aria-label="Sections">
-    <ul class="ui-list ui-list--spaced">
-      {@render place('containers', 'All Containers', 'tray', app.rows ? containers().length : '',
-        app.section === 'containers' && !app.stack, () => choose('containers'), 'nav-containers')}
-    </ul>
-    {#if stacks().length}
-      <section class="ui-section stacks" aria-labelledby="stacks-title">
-        <h3 id="stacks-title" class="ui-section-header ui-list-secondary">Compose Stacks</h3>
+  <nav class="ui-workspace-scroll ui-sidebar-content" aria-label="Sections">
+    <!-- The card's two groups of places, the Kit's hairline between them (a grouped-media list's separator) -->
+    <ul class="ui-list ui-list--grouped-media places" role="none">
+      <li class="place-group" role="none">
         <ul class="ui-list ui-list--spaced">
-          {#each stacks() as stack (stack.name)}
-            {@render place('stack', stack.title, 'square.stack.3d.up', stack.size, app.section === 'containers' && app.stack === stack.name,
-              () => choose('containers', stack.name), 'nav-stack-' + stack.name)}
+          {@render place('containers', 'All Containers', 'tray', app.rows ? containers().length : '',
+            app.section === 'containers' && !app.stack, () => choose('containers'), 'nav-containers')}
+        </ul>
+        {#if stacks().length}
+          <section class="ui-section stacks" aria-labelledby="stacks-title">
+            <h3 id="stacks-title" class="ui-section-header ui-list-secondary">Compose Stacks</h3>
+            <ul class="ui-list ui-list--spaced">
+              {#each stacks() as stack (stack.name)}
+                {@render place('stack', stack.title, 'square.stack.3d.up', stack.size, app.section === 'containers' && app.stack === stack.name,
+                  () => choose('containers', stack.name), 'nav-stack-' + stack.name)}
+              {/each}
+            </ul>
+          </section>
+        {/if}
+      </li>
+      <li class="place-group" role="none">
+        <ul class="ui-list ui-list--spaced">
+          {#each places as option (option.key)}
+            {@render place(option.key, option.label, option.symbol, placeCount(option.key), app.section === option.key,
+              () => choose(option.key), 'nav-' + option.key)}
           {/each}
         </ul>
-      </section>
-    {/if}
-    <ul class="ui-list ui-list--spaced resources">
-      {#each places as option (option.key)}
-        {@render place(option.key, option.label, option.symbol, placeCount(option.key), app.section === option.key,
-          () => choose(option.key), 'nav-' + option.key)}
-      {/each}
+      </li>
     </ul>
   </nav>
   <footer class="docker" data-testid="docker">

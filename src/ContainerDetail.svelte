@@ -79,11 +79,11 @@
         <p class="ui-section-footer" data-testid="read-only-note">This scoped Docker connection is read-only. Container controls are unavailable.</p>
       {/if}
       {#if app.actionError}<p class="ui-section-footer ui-section-footer--error" role="alert" data-testid="action-error">{app.actionError}</p>{/if}
-      <ui-segmented-control items={segments} selectedSegmentIndex={views.indexOf(app.view)} aria-label="Inspector views"
+      <ui-segmented-control class="ui-segmented-control--capsule" items={segments} selectedSegmentIndex={views.indexOf(app.view)} aria-label="Inspector views"
         data-testid="inspector-views" onvalueChanged={event => setView(views[event.target.selectedSegmentIndex])}></ui-segmented-control>
       {#if app.view === 'logs'}
         {#if can('logs')}
-          <section class="ui-section" aria-labelledby="logs-title">
+          <section class="ui-section logs" aria-labelledby="logs-title">
             <div class="logs-heading">
               <h4 id="logs-title" class="ui-section-header">Recent output</h4>
               {#if isUp(record)}

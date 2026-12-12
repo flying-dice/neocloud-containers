@@ -18,13 +18,15 @@ import { registerFleetSymbols } from 'uikit-lit/foundation';
 import { UIImage } from '../node_modules/uikit-lit/dist/foundation/image.js';
 
 // SF Symbols the approved card uses that neither the kit's open set nor its shared Fleet fallbacks bundle.
-const files = import.meta.glob('../node_modules/@phosphor-icons/core/assets/{regular/stop,fill/{cube-fill,arrow-clockwise-fill}}.svg', {
+const files = import.meta.glob('../node_modules/@phosphor-icons/core/assets/{regular/stop,fill/{cube-fill,circle-notch-fill}}.svg', {
   eager: true, query: '?raw', import: 'default',
 });
 const icons = {
   'cube.fill': 'fill/cube-fill',
   'stop': 'regular/stop',
-  'arrow.clockwise.circle.fill': 'fill/arrow-clockwise-fill',
+  // The card's Restarting disc: Phosphor has no clockwise arrow on a filled disc, so the state draws its filled circle
+  // with a near-closed ring cut out, the nearest of the filled discs its siblings use (play, pause, stop).
+  'arrow.clockwise.circle.fill': 'fill/circle-notch-fill',
 };
 UIImage.registerBundledSvgSymbols(Object.fromEntries(
   Object.entries(icons).map(([name, file]) => [name, files['../node_modules/@phosphor-icons/core/assets/' + file + '.svg']]),

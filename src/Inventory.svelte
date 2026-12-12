@@ -76,7 +76,7 @@
             {#each rows as record (record.id)}
               {@const { label, tone, badge } = look(record)}
               {@const line = detailLine(record)}
-              <li class="container">
+              <li class:ui-list-trailing={lifecycle() && !app.compact}>
                 <button id={'row-' + record.id} class="ui-list-row ui-list-row--media" type="button"
                   aria-current={!app.compact && record.id === app.selection} data-testid="container-row" data-container={record.id}
                   onclick={() => open(record.id)}>
@@ -104,9 +104,9 @@
                 </button>
                 {#if lifecycle() && !app.compact}
                   {#if app.busy === record.id}
-                    <ui-activity-indicator-view class="run" indicator-style="medium" data-testid="row-busy"></ui-activity-indicator-view>
+                    <ui-activity-indicator-view class="ui-list-trailing-control" indicator-style="medium" data-testid="row-busy"></ui-activity-indicator-view>
                   {:else}
-                    <ui-switch class="run" isOn={isUp(record)} disabled={!!app.busy} aria-label={'Run ' + record.name}
+                    <ui-switch class="ui-list-trailing-control" isOn={isUp(record)} disabled={!!app.busy} aria-label={'Run ' + record.name}
                       data-testid="row-switch" onvalueChanged={event => toggle(record, event.detail.isOn)}></ui-switch>
                   {/if}
                 {/if}
